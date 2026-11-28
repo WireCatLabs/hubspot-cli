@@ -1,16 +1,18 @@
 import { CliError, isCliError } from "@wirecat/cli-base"
-import type { CrmActivity, CrmKind, CrmRecords } from "@wirecat/cli-core"
 import {
+  type CrmActivity,
   type CrmActivityDraft,
   type CrmFields,
+  type CrmKind,
   type CrmOrganizationFields,
   type CrmPersonFields,
+  type CrmRecords,
   type CrmWriteCapabilities,
   type CrmWriteOptions,
   type CrmWriter,
   crmValues,
   foldFieldName,
-} from "@wirecat/cli-core/crm"
+} from "@wirecat/cli-core"
 import { type HubSpotWriteTransport, SERVICE, segment } from "../hubspot/transport.js"
 import { readActivity } from "./activities.js"
 import { OBJECTS } from "./records.js"

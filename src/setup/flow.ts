@@ -1,6 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import { defineSetup, type SetupCheck } from "@wirecat/cli-core/cli"
-import { refuseTakenCrmAccount } from "@wirecat/cli-core/crm/cli"
+import { defineSetup, refuseTakenCrmAccount, type SetupCheck } from "@wirecat/cli-core"
 import type { Command } from "commander"
 import { HUBSPOT_ACCOUNT } from "../commands/account.js"
 import { signInFor } from "../commands/session.js"

@@ -1,4 +1,4 @@
-import type { MessageStore } from "@wirecat/cli-core/store"
+import type { MessageStore } from "@wirecat/cli-core"
 import { IDENTITY } from "./identity.js"
 
 /** No `hs` alias: it is HubSpot's own CLI. */
@@ -14,6 +14,6 @@ export const PROVIDER = {
  * read-only open writes nothing, the entry included, and fails when the file is missing or needs a migration.
  */
 export const openHubspotStore = async (env: NodeJS.ProcessEnv, { readOnly = false } = {}): Promise<MessageStore> => {
-  const { openAppStore } = await import("@wirecat/cli-core/cli")
+  const { openAppStore } = await import("@wirecat/cli-core")
   return openAppStore(env, { app: IDENTITY, provider: PROVIDER, readOnly })
 }

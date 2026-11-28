@@ -1,9 +1,6 @@
 import { CliError } from "@wirecat/cli-base"
 import { metaOf } from "@wirecat/cli-base/commands"
-import { outputFor } from "@wirecat/cli-core/cli"
-import type { CrmRun } from "@wirecat/cli-core/crm/cli"
-import { addCrmCommands, openCrmStore } from "@wirecat/cli-core/crm/cli"
-import type { AccountKey } from "@wirecat/cli-core/store"
+import { type AccountKey, addCrmCommands, type CrmRun, openCrmStore, outputFor } from "@wirecat/cli-core"
 import { Command } from "commander"
 import { crmApiKeys, permissions } from "../config.js"
 import {

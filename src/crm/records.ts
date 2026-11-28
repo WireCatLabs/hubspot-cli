@@ -1,15 +1,15 @@
 import { CliError } from "@wirecat/cli-base"
-import type {
-  CrmField,
-  CrmItem,
-  CrmKind,
-  CrmOrganization,
-  CrmPerson,
-  CrmPipeline,
-  CrmUser,
-  StageOutcome,
+import {
+  type CrmField,
+  type CrmItem,
+  type CrmKind,
+  type CrmOrganization,
+  type CrmPerson,
+  type CrmPipeline,
+  type CrmUser,
+  crmValues,
+  type StageOutcome,
 } from "@wirecat/cli-core"
-import { crmValues } from "@wirecat/cli-core/crm"
 import { SERVICE } from "../hubspot/transport.js"
 
 const { amountOf, crmValuesOf, epoch, fieldOf, fullName, id, isRaw, rawsOf, text } = crmValues

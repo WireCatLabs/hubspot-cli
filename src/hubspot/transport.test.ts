@@ -1,4 +1,4 @@
-import type { Pacer } from "@wirecat/cli-core/sends"
+import type { Pacer } from "@wirecat/cli-core"
 import { afterEach, expect, it, vi } from "vitest"
 import { DESKTOP } from "../identity.js"
 import { FAKE_PORTAL, FAKE_TOKEN, fakeHubspot, seededHubspot } from "../testing/fake-hubspot.js"
