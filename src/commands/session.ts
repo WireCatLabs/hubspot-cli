@@ -1,6 +1,5 @@
 import type { StoredCredential } from "@wirecat/cli-base"
-import { type TokenEntry, type TokenSessionOptions, tokenSessionCommand } from "@wirecat/cli-core/cli"
-import { crmAccountClaim } from "@wirecat/cli-core/crm/cli"
+import { crmAccountClaim, type TokenEntry, type TokenSessionOptions, tokenSessionCommand } from "@wirecat/cli-core"
 import type { Command } from "commander"
 import { configuration } from "../config.js"
 import { contextOf, decodeSignIn, encodeSignIn, environmentAccount, hubFor, refuseAccountMismatch } from "../context.js"

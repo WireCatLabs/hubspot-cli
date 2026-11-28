@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { memoryKeyring, resolvePaths } from "@wirecat/cli-base"
-import { rememberAccount } from "@wirecat/cli-core/cli"
+import { rememberAccount } from "@wirecat/cli-core"
 import { describe, expect, it } from "vitest"
 import { encodeSignIn } from "../context.js"
 import { IDENTITY } from "../identity.js"

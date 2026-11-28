@@ -1,9 +1,18 @@
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import type { CrmActivity, CrmItem, CrmOrganization, CrmPerson } from "@wirecat/cli-core"
-import { type CrmCallContext, type CrmPage, crmGapsOf, syncCrm } from "@wirecat/cli-core/crm"
-import { type MessageStore, openStore } from "@wirecat/cli-core/store"
+import {
+  type CrmActivity,
+  type CrmCallContext,
+  type CrmItem,
+  type CrmOrganization,
+  type CrmPage,
+  type CrmPerson,
+  crmGapsOf,
+  type MessageStore,
+  openStore,
+  syncCrm,
+} from "@wirecat/cli-core"
 import { afterEach, expect, it } from "vitest"
 import { hubspotTransport } from "../hubspot/transport.js"
 import { FAKE_TOKEN, type FakeHubspot, fakeHubspot, seededHubspot } from "../testing/fake-hubspot.js"

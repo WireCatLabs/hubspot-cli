@@ -1,6 +1,12 @@
 import { isCliError } from "@wirecat/cli-base"
-import type { CrmActivity, CrmActivityKind, CrmKind } from "@wirecat/cli-core"
-import { type CrmCallContext, type CrmPage, crmValues } from "@wirecat/cli-core/crm"
+import {
+  type CrmActivity,
+  type CrmActivityKind,
+  type CrmCallContext,
+  type CrmKind,
+  type CrmPage,
+  crmValues,
+} from "@wirecat/cli-core"
 import { htmlToText } from "@wirecat/cli-core/mail"
 import { type HubSpotTransport, segment } from "../hubspot/transport.js"
 import { associationsOf } from "./associations.js"

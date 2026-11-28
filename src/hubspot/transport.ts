@@ -1,8 +1,14 @@
 import { CliError, type CliErrorDetails, isCliError, realSleep, type SleepLike } from "@wirecat/cli-base"
 import { hostFetch, providerWaitMs, readJsonResponse, statusToCode } from "@wirecat/cli-base/http"
-import { currentAttempt, type EventSink, providerEvent, providerRequest, timeLimit } from "@wirecat/cli-core/cli"
-import { providerCall } from "@wirecat/cli-core/crm"
-import type { Pacer } from "@wirecat/cli-core/sends"
+import {
+  currentAttempt,
+  type EventSink,
+  type Pacer,
+  providerCall,
+  providerEvent,
+  providerRequest,
+  timeLimit,
+} from "@wirecat/cli-core"
 import { DESKTOP } from "../identity.js"
 
 export const HUBSPOT_API = "https://api.hubapi.com"

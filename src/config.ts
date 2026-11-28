@@ -1,21 +1,19 @@
 import type { ManifestOperation } from "@wirecat/cli-base/codegen/runtime"
-import type { CrmKind } from "@wirecat/cli-core"
 import {
   type BodyPermission,
   type Configuration,
-  commandPathKey,
-  commandPermissions,
-  serviceApiPermissions,
-  settingsFor,
-} from "@wirecat/cli-core/cli"
-import {
   CRM_ASSIGN_OTHERS_KEY,
   CRM_WRITE_DEFAULTS,
   CRM_WRITE_KEYS,
+  type CrmKind,
   type CrmVerb,
+  commandPathKey,
+  commandPermissions,
   crmAlsoChecks,
-} from "@wirecat/cli-core/crm"
-import type { Level } from "@wirecat/cli-core/sends"
+  type Level,
+  serviceApiPermissions,
+  settingsFor,
+} from "@wirecat/cli-core"
 import * as manifest from "./generated/manifest.js"
 import { SERVICE } from "./hubspot/transport.js"
 import { IDENTITY } from "./identity.js"
