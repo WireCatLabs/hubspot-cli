@@ -2,16 +2,15 @@
 
 <!-- cspell:words Composio PKCE baryhuang -->
 
-`hubspot` is a command line and an MCP server for the sales data of a HubSpot account: deals, contacts, companies,
-pipelines, leads, activities and owners. This page puts it next to the other tools that let an AI agent read and
-change HubSpot's CRM, so you can see which one fits your job. The marks for `hubspot` come from its current release, its
-commands and its source, checked on 18 November 2026, and they are checked again at each release. The marks for the
-other tools come from their own documentation and source, linked in the table, checked on 18 November 2026. These marks
-were not tested live, and a tool may do more than its pages say. An
-[agent test](https://github.com/WireCatLabs/cli-testing/blob/main/performance/crm/hubspot-agents/README.md) of
-24 November 2026 had an agent answer a salesperson's questions through `hubspot`, HubSpot's Agent CLI and HubSpot MCP
-on two invented accounts. Their answers scored within the noise of one run. On the large account (610 deals, 2,850
-notes), the agent through `hubspot` used about a third of the Agent CLI's tool calls and half its cost.
+Choose how your AI agent works with your HubSpot CRM by the job you need done. Some tools run in the cloud and need
+nothing on your computer. `hubspot` keeps a copy of your deals with their contacts and companies on your computer, so
+the agent reads them even without the internet.
+
+`hubspot` fits when you want your deals on your computer and a say in each action the agent takes. In an [agent
+test](https://github.com/WireCatLabs/cli-testing/blob/main/performance/crm/hubspot-agents/README.md) on two invented
+accounts, the answers through `hubspot`, HubSpot's Agent CLI and HubSpot MCP scored about the same. On the large
+account, the agent through `hubspot` used about a third of the Agent CLI's tool calls and half its cost. HubSpot MCP
+fits when you want HubSpot in ChatGPT or Claude in the browser, signed in as yourself.
 
 The tools:
 
@@ -39,6 +38,9 @@ whole account and not for one person
 ([HubSpot](https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/account-service-keys)).
 
 ✅ yes · 🟡 partly · ❌ no · ➖ not in its documentation · n/a cannot apply
+
+The marks come from each tool's own documentation and source, checked in November 2026. A tool may do more than its
+pages say.
 
 ## Features
 
