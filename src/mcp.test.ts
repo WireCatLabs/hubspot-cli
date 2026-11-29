@@ -35,6 +35,18 @@ it("pins this CLI's own commands an agent can find, as reads or writes", async (
   )
 })
 
+it("an agent that asks to add a note finds activities create first", async () => {
+  const mcp = await mcpOverStdio((streams) => run(["work", "mcp", "serve"], { tty: false, ...streams }))
+  try {
+    const found = (await mcp.call("hubspot_tools_search", { query: "add a note to a deal" })).body as {
+      items: { command: string }[]
+    }
+    expect(found.items[0]?.command).toBe("activities create")
+  } finally {
+    expect(await mcp.close()).toBe(0)
+  }
+})
+
 it("mcp serve refuses a --permission that names no command, and a --profiles this computer lacks", async () => {
   const unknown = await hubspot(["work", "mcp", "serve", "--permission", "deals.nope=deny"])
   expect(unknown.code).toBe(2)

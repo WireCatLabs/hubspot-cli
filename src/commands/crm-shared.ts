@@ -1,6 +1,13 @@
 import { CliError } from "@wirecat/cli-base"
-import { metaOf } from "@wirecat/cli-base/commands"
-import { type AccountKey, addCrmCommands, type CrmRun, openCrmStore, outputFor } from "@wirecat/cli-core"
+import { annotate, metaOf } from "@wirecat/cli-base/commands"
+import {
+  type AccountKey,
+  addCrmCommands,
+  type CrmRun,
+  openCrmStore,
+  outputFor,
+  overrideSharedContract,
+} from "@wirecat/cli-core"
 import { Command } from "commander"
 import { crmApiKeys, permissions } from "../config.js"
 import {
@@ -118,5 +125,17 @@ export const crmSharedCommands = (): Command[] => {
     activities: true,
     account: HUBSPOT_ACCOUNT,
   })
+  const create = holder.commands
+    .find((one) => one.name() === "activities")
+    ?.commands.find((one) => one.name() === "create")
+  if (create)
+    overrideSharedContract(create, "HubSpot keeps a comment as a note: an agent asks for a note.", (one) =>
+      annotate(one, {
+        examples: [
+          ...(metaOf(one).examples ?? []),
+          `${IDENTITY.command} work activities create comment --subject person:7 --text "Example: a note on the call"`,
+        ],
+      }),
+    )
   return [...holder.commands]
 }

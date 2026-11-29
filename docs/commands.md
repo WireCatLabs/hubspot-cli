@@ -910,7 +910,7 @@ hubspot activities create <kind> [options]
 
 **Returns:** crm activity write — operation_id, stored, activity, untrusted; every field: hubspot commands info activities create
 
-**Example:** `hubspot work activities create comment --subject deal:12 --text "Example: asked for a discount"`, `hubspot work activities create task --subject deal:12 --title "Example: call back" --due 2026-12-01T10:00`
+**Example:** `hubspot work activities create comment --subject deal:12 --text "Example: asked for a discount"`, `hubspot work activities create task --subject deal:12 --title "Example: call back" --due 2026-12-01T10:00`, `hubspot work activities create comment --subject person:7 --text "Example: a note on the call"`
 
 ### `hubspot activities close`
 
