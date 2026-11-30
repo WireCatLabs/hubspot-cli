@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync } from "node:fs"
+import { existsSync, mkdtempSync, readdirSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { memoryKeyring, resolvePaths } from "@wirecat/cli-base"
@@ -107,6 +107,7 @@ describe("session start", () => {
     expect((await hubspot(["filed", "session", "end", "--json"], { keyring, env })).json().item).toMatchObject({
       ended: ["file"],
     })
+    expect(existsSync(join(env.WCHUBSPOT_CONFIG_DIR, "credentials.json"))).toBe(false)
   })
 })
 
