@@ -200,7 +200,7 @@ hubspot store migrate [options]
 |---|---|
 | `--no-backup` | migrate even when no rollback copy can be written; older tools then cannot open the store again. |
 
-**Returns:** store migration — path, exists, from, to, normalized, indexed, terms, stemmed, and 1 more; every field: hubspot commands info store migrate
+**Returns:** store migration — path, exists, from, to, normalized, indexed, terms, stemmed, and 2 more; every field: hubspot commands info store migrate
 
 **Example:** `hubspot work store migrate`
 
@@ -1006,6 +1006,7 @@ hubspot search all <query> [options]
 | `--limit <n>` | how many. |
 | `--page <n>` | which page, starting at 1. |
 | `--exact` | bare words and quotes match their exact form only, as exact:word does. |
+| `--quick` | words and word starts only, for typing as you go: no meaning, no typo fixes, nothing written. |
 | `--timezone <zone>` | the IANA timezone for calendar date boundaries. |
 
 **Returns:** hit — kind, ref, provider, account, title, timestamp, excerpt, url, and 20 more; every field: hubspot commands info search all
