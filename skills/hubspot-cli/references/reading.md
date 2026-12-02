@@ -26,10 +26,10 @@ A HubSpot key belongs to the account, so `owner:me` names nobody. Take the owner
 
 ## By meaning
 
-- **Ask by meaning before reading every note.** "Who complained the launch slipped" or "who got a cheaper offer" is
-  one `search all "<the question in plain words>" --json`: it finds deals and leads by what their notes, calls and
-  tasks mean, in any language, once `sync --embed` has built their vectors (it says so when they are missing; run it
-  again while it offers to).
+- **Ask by meaning before reading every note.** "Who complained the launch slipped" or "who got a cheaper offer" is one
+  `wcat search all "<the question in plain words>" --json` (without wcat, `hubspot <profile> search all`): it finds
+  deals and leads by what their notes, calls and tasks mean, in any language, once `sync --embed` has built their
+  vectors (it says so when they are missing; run it again while it offers to).
 - It also corrects a misspelt or Cyrillic-typed name and lists near-duplicate names after the exact ones
   (`match: corrected`): check those before you answer from the first hit.
 - List and read every note only when that search finds nothing.
