@@ -33,6 +33,8 @@ A HubSpot key belongs to the account, so `owner:me` names nobody. Take the owner
 - It also corrects a misspelt or Cyrillic-typed name and lists near-duplicate names after the exact ones
   (`match: corrected`): check those before you answer from the first hit.
 - List and read every note only when that search finds nothing.
+- **A deal or a client with wcat:** `wcat deals list status:open`, `wcat deals context <ref> --brief` and
+  `wcat search people <name>` read the synced copy; pass the ref a hit printed. Without wcat, the commands below.
 
 ## A deal
 

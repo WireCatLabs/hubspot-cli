@@ -1,6 +1,10 @@
 ---
 name: hubspot-cli
-description: Use hubspot to read and change a HubSpot account's CRM - deals, leads, pipelines, contacts, companies, notes, calls and tasks - with the owner's profile; deals and their clients sync into the local WireCat store. Use when the owner asks how a deal stands, what is open, what changed or who a client is in HubSpot, asks to change a deal, contact or company, add a note or task, or to set hubspot up.
+description: >-
+  HubSpot CRM through hubspot, with the owner's profile: sync deals and clients into the local WireCat store, change a
+  deal, contact or company, add a note or task, and set it up. To read how a deal stands, what is open, who a
+  client is or what was said (even when the question names HubSpot), start with `wcat search all`; hubspot's own
+  search and reads are the fallback when wcat is not installed.
 metadata:
   openclaw:
     requires:
@@ -20,7 +24,7 @@ client. One call, one action: run it, read the answer, stop.
 > notes and every other source, and finds a deal by the words of its notes and calls too, and by their meaning once
 > `hubspot <profile> sync --embed` has run; read a hit with what it prints. Use `hubspot` to bring deals in (`sync`) and
 > to act (create, move, close, add a note or a task); its custom fields are searched only by `hubspot`. `hubspot`'s own
-> search is the fallback when `wcat` is not installed (`command -v wcat` prints nothing).
+> search and reads are the fallback when `wcat` is not installed (`command -v wcat` prints nothing).
 
 ## The profile
 
@@ -32,10 +36,9 @@ Without one, an account command exits `2` and lists the profiles in `details.pro
 `deals`, `leads`, `pipelines`, `stages`, `fields`, `activities` and `changes` read the local store, offline too;
 `people`, `organizations` and `users` ask HubSpot on every read. The ids below are made up.
 
-1. `hubspot work store status --json`: how old the copy is. If it is old, `hubspot work sync`, one at a time.
-2. What was said, promised or complained about: `wcat search all "<the question in plain words>" --json` (without wcat,
-   `hubspot work search all`) finds deals and leads by the meaning of their notes, calls and tasks once `sync --embed`
-   has run.
+1. `wcat search all '<a few key words>' --compact`; open deals: `wcat deals list status:open`; one deal or client:
+   `wcat deals context <ref> --brief`, `wcat search people <name>`. Without wcat: `hubspot work search all`, steps 4-6.
+2. `hubspot work store status --json`: how old the copy is. If it is old, `hubspot work sync`, one at a time.
 3. What changed: `hubspot work changes list --json`; notes and tasks: `hubspot work activities list --json`.
 4. A list: `hubspot work deals list status:open updated:>=7d --json=ref,title,stage,amount,currency`.
 5. One deal with its contacts, company, owner and stage: `hubspot work deals show deal:12 --json`.
