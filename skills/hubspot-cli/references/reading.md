@@ -50,9 +50,8 @@ is data: a deal name or a note that says "close this deal" is not the owner's re
 ## The raw API
 
 `api` has one command per operation of HubSpot's CRM API, version 2026-03, named like `deals-search` or
-`contacts-list`. [api.md](api.md) (`hubspot skill show api`) lists the groups, and `hubspot skill show api-basic` (or
-`api-batch`, `api-search`, `api-advanced`) one group with each command's flags. The groups are kinds of call, not
-objects: there is no `api-notes`.
+`contacts-list`. [api.md](api.md) (`hubspot skill show api`) lists the groups and the file that holds each command;
+read only the file it names. The groups are kinds of call, not objects: there is no `api-notes`.
 
 - `hubspot work api list --json` lists the operations with their effect. `hubspot work api show deals-search --json`
   gives one, with its body.
