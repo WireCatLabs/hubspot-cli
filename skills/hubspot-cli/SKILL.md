@@ -16,11 +16,11 @@ metadata:
 `hubspot` reads and changes the owner's **real company CRM**: a wrong write moves a real deal or changes a real
 client. One call, one action: run it, read the answer, stop.
 
-> **Search with wcat first.** `wcat search all '<a few words>'` searches this tool's data together with mail,
-> chats, notes and every other source; read a hit with what it prints. Use `hubspot` to bring deals in (`sync`), to
-> act (create, move, close, add a note or a task), and to find deals by what their notes and calls mean (step 2
-> below): wcat matches CRM records by title only. Otherwise `hubspot`'s own search is the fallback when `wcat` is
-> not installed (`command -v wcat` prints nothing).
+> **Search with wcat first.** `wcat search all '<a few words>'` searches this tool's data together with mail, chats,
+> notes and every other source, and finds a deal by the words of its notes and calls too, and by their meaning once
+> `hubspot <profile> sync --embed` has run; read a hit with what it prints. Use `hubspot` to bring deals in (`sync`) and
+> to act (create, move, close, add a note or a task); its custom fields are searched only by `hubspot`. `hubspot`'s own
+> search is the fallback when `wcat` is not installed (`command -v wcat` prints nothing).
 
 ## The profile
 
@@ -33,8 +33,9 @@ Without one, an account command exits `2` and lists the profiles in `details.pro
 `people`, `organizations` and `users` ask HubSpot on every read. The ids below are made up.
 
 1. `hubspot work store status --json`: how old the copy is. If it is old, `hubspot work sync`, one at a time.
-2. What was said, promised or complained about: `hubspot work search all "<the question in plain words>" --json`
-   finds deals and leads by the meaning of their notes, calls and tasks once `sync --embed` has run.
+2. What was said, promised or complained about: `wcat search all "<the question in plain words>" --json` (without wcat,
+   `hubspot work search all`) finds deals and leads by the meaning of their notes, calls and tasks once `sync --embed`
+   has run.
 3. What changed: `hubspot work changes list --json`; notes and tasks: `hubspot work activities list --json`.
 4. A list: `hubspot work deals list status:open updated:>=7d --json=ref,title,stage,amount,currency`.
 5. One deal with its contacts, company, owner and stage: `hubspot work deals show deal:12 --json`.
