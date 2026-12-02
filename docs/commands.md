@@ -4039,7 +4039,7 @@ hubspot skill show [name] [options]
 
 | Argument | | What it is |
 |---|---|---|
-| `name` | optional | a part of this skill, or a skill shipped for a task: api-search, api-batch, api-basic, api-advanced, api. |
+| `name` | optional | a part of this skill, or a skill shipped for a task: writing, setup, reading, output, api-search, api-batch, api-basic, api-advanced, api. |
 
 | Option | What it does |
 |---|---|
