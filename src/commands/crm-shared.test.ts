@@ -40,7 +40,9 @@ describe("the shared CRM commands over a HubSpot account", () => {
   it("a new owner named after a sync makes the copy theirs at the next sync", async () => {
     const env = freshStore()
     const keyring = memoryKeyring()
-    const { hub: account } = seededHubspot()
+    const past = Date.now() - 2 * 3_600_000
+    const { hub: account } = seededHubspot({ now: () => past })
+    account.put("contacts", { firstname: "Dora", email: "dora@example.org", hubspot_owner_id: "502" })
     await hubspot(["work", "session", "start", "--owner", "501"], { keyring, account, env, stdin: FAKE_TOKEN })
     expect((await hubspot(["work", "sync"], { keyring, account, env })).code).toBe(0)
     const unassigned = `crm.hubspot:${FAKE_ACCOUNT}.unassigned`
@@ -49,7 +51,10 @@ describe("the shared CRM commands over a HubSpot account", () => {
     expect(changed.code, changed.err).toBe(0)
     const synced = await hubspot(["work", "sync", "--json"], { keyring, account, env })
     expect([synced.code, synced.err]).toEqual([0, ""])
-    expect(synced.json().item).toMatchObject({ scope: { mode: "mine", self: "502" } })
+    expect(synced.json().item).toMatchObject({
+      scope: { mode: "mine", self: "502" },
+      synced: expect.arrayContaining([expect.objectContaining({ kind: "person", round: "full" })]),
+    })
     const listed = await hubspot(["work", "deals", "list", "--offline", "--json"], { keyring, account, env })
     expect(titles(listed.json().items)).toEqual(["Example lost", "Example won"])
   })

@@ -55,7 +55,9 @@ Decided 2026-11-17 with the plan in cli-private `plans/2026-11-16-cli-factory/hu
   source's `self()` is that owner, as b24's and amo's are their sign-in's user: a sync keeps its deals and leads and
   the ones nobody holds (cli-core's rule), and the source keeps only the contacts and companies the owner holds or
   those deals and leads name. A change round also reads by id (`batch/read`) the unchanged contacts and companies
-  that the owner's deals and leads changed since the last round name, such as a deal reassigned to them. A sync refuses `scope all` (`hubspot.scope-all-refused`), as b24 and amo do. `setup
+  that the owner's deals and leads changed since the last round name, such as a deal reassigned to them. A contact or
+  company cursor names the owners it was read for: cli-core re-reads only deals and leads in full when the scope
+  changes, so a round under other owners resets and reads the new owner's contacts and companies whole. A sync refuses `scope all` (`hubspot.scope-all-refused`), as b24 and amo do. `setup
   apply` cannot list the owners before it has the key: it keeps the key without one (or the one named before for the
   same account), and Desktop asks right after; a sync refuses until one is named. `isAdmin` is true: the key reads the
   whole account whoever named themselves, so the copy is read whole offline and no daily limit on other contacts

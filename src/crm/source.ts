@@ -283,12 +283,17 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
     context?: CrmCallContext,
   ): Promise<CrmChanges<CrmRecords[K]>> => {
     const type = OBJECTS[kind]
-    const since = cursor === null ? null : Date.parse(cursor)
-    if (since !== null && Number.isNaN(since)) return { reset: true }
+    const owners = ownersOf(kind, context?.scope)
+    const [at = "", listedFor = ""] = cursor?.split("#") ?? []
+    const since = cursor === null ? null : Date.parse(at)
+    if (since !== null && (Number.isNaN(since) || listedFor !== owners)) return { reset: true }
     const { after, spot: saved, started } = pageOf(page, now())
     const defined = await synced(kind, caller)
     const properties = propertiesFor(type, defined)
-    const ended = { hasMore: false as const, cursor: new Date(started).toISOString() }
+    const ended = {
+      hasMore: false as const,
+      cursor: `${new Date(started).toISOString()}${owners ? `#${owners}` : ""}`,
+    }
     if (since === null) {
       const query: Query = {
         limit: listPage,
@@ -319,17 +324,18 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
       type.path,
       modifiedSince(type.modified, spot, searchPage, properties),
     )
-    const fresh = saved ? [] : await newlyNamed(kind, rows, spot.from, properties, caller, context?.scope)
+    const next = more ? nextSpot(spot, rows, type.modified, searchPage) : null
+    // More than the search cap changed at one moment (a mass import): only a full list reads them all.
+    if (more && next === null) return { reset: true }
+    const held = await kept(kind, rows, caller, context?.scope)
+    const fresh = saved ? [] : await newlyNamed(kind, held, spot.from, properties, caller, context?.scope)
     const items = await mapped(
       kind,
-      await associate(type, [...(await kept(kind, rows, caller, context?.scope)), ...fresh], caller, everyLink(type)),
+      await associate(type, [...held, ...fresh], caller, everyLink(type)),
       defined,
       caller,
     )
-    if (!more) return { items, ...ended }
-    const next = nextSpot(spot, rows, type.modified, searchPage)
-    // More than the search cap changed at one moment (a mass import): only a full list reads them all.
-    if (next === null) return { reset: true }
+    if (!next) return { items, ...ended }
     return { items, hasMore: true, nextCursor: `s${next.from}.${next.offset}@${started}` }
   }
 
@@ -362,7 +368,12 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
    * The contacts and companies the chosen owners' deals and leads name, read once per source: a sync's rounds of
    * contacts and companies share it. Leads refused for a missing Sales Hub are no leads here, as in their own round.
    */
-  const clientsNamed = async (owners: readonly string[], since: number | null, caller: HubSpotTransport) => {
+  const clientsNamed = async (
+    owners: readonly string[],
+    since: number | null,
+    caller: HubSpotTransport,
+    wanted: readonly ClientKind[] = ["person", "organization"],
+  ) => {
     const clients: Record<ClientKind, Set<string>> = { person: new Set(), organization: new Set() }
     const owned: Filter[] = [
       { propertyName: "hubspot_owner_id", operator: "IN", values: [...owners] },
@@ -379,7 +390,7 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
       }
       for (let at = 0; at < ids.length; at += searchPage) {
         const batch = ids.slice(at, at + searchPage)
-        for (const client of ["person", "organization"] as const) {
+        for (const client of wanted) {
           const linked = await associationsOf(caller.post, OBJECTS[kind].name, OBJECTS[client].name, batch)
           for (const list of linked.values()) for (const one of list) clients[client].add(one.id)
         }
@@ -401,6 +412,13 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
   }
 
   const chosen = (scope: Extract<CrmScope, { mode: "mine" }>) => (scope.also.length ? scope.also : [scope.self])
+
+  /**
+   * The owners a contact or company round was read for, kept in its cursor: cli-core re-reads only deals and leads in
+   * full when the scope changes, so a round under other owners starts over to read the new owner's clients.
+   */
+  const ownersOf = (kind: CrmKind, scope: CrmScope | undefined) =>
+    scope?.mode === "mine" && isClient(kind) ? [...chosen(scope)].sort().join(",") : ""
 
   /** Under `mine`, a contact or company stays only when a chosen owner holds it or one of their deals names it. */
   const kept = async (kind: CrmKind, rows: Raw[], caller: HubSpotTransport, scope: CrmScope | undefined) => {
@@ -427,7 +445,7 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
   ) => {
     if (scope?.mode !== "mine" || !isClient(kind)) return []
     const read = new Set(rows.flatMap((raw) => id(raw.id) ?? []))
-    const ids = [...(await clientsNamed(chosen(scope), from, caller))[kind]].filter((one) => !read.has(one))
+    const ids = [...(await clientsNamed(chosen(scope), from, caller, [kind]))[kind]].filter((one) => !read.has(one))
     let found: Raw[] = []
     for (let at = 0; at < ids.length; at += BATCH_READ) {
       const body = await caller.post(`/crm/objects/2026-03/${OBJECTS[kind].path}/batch/read`, {

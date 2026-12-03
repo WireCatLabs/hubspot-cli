@@ -571,8 +571,14 @@ it("under mine, keeps the contacts and companies the owners hold or their deals 
   expect(people.items.map((one) => one.externalId).sort()).toEqual([ids.ana, ids.ben, ids.cy].sort())
   const companies = await full((page) => source.changes("organization", null, page, mine))
   expect(companies.items.map((one) => one.externalId).sort()).toEqual([ids.acme, ids.beta].sort())
-  const changed = await full((page) => source.changes("person", new Date(now - 60_000).toISOString(), page, mine))
+  expect(people.cursor).toBe(`${new Date(now).toISOString()}#501`)
+  const changed = await full((page) =>
+    source.changes("person", `${new Date(now - 60_000).toISOString()}#501`, page, mine),
+  )
   expect(changed.items.map((one) => one.externalId)).not.toContain(carl)
+  expect(await source.changes("person", `${new Date(now - 60_000).toISOString()}#502`, undefined, mine)).toEqual({
+    reset: true,
+  })
   const theirs: CrmCallContext = { ...context, scope: { mode: "mine", self: "501", also: ["502"] } }
   const chosen = await full((page) => source.changes("person", null, page, theirs))
   expect(chosen.items.map((one) => one.externalId)).toContain(carl)
@@ -595,7 +601,7 @@ it("under mine, a change round reads an unchanged contact and company a deal cam
   now += 3_600_000
   hub.touch("deals", deal, { hubspot_owner_id: "501" })
   now += 60_000
-  const since = new Date(now - 120_000).toISOString()
+  const since = `${new Date(now - 120_000).toISOString()}#501`
   const fresh = over(hub, () => now, 2, 2)
   const people = await full((page) => fresh.changes("person", since, page, mine))
   expect(people.items.map((one) => one.externalId)).toEqual([dora])
