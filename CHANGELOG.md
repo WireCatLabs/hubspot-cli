@@ -2,6 +2,54 @@
 
 Notable changes to `@wirecat/hubspot-cli`. One section per version, newest first.
 
+## 0.12.0 — 03.12.2026
+
+### Added
+
+- **Name your HubSpot owner, and the copy keeps your deals.** A HubSpot key belongs to the account, not to a person,
+  so `session start --owner <id>` names which HubSpot owner is you. Without it nothing is kept, and the error lists
+  the account's active owners with their ids, names and e-mails. `session status --check` shows yours, `users list`
+  lists the owners, and `session update --owner <id>` changes yours. With `WCHUBSPOT_TOKEN`, name it in
+  `WCHUBSPOT_OWNER`. `owner:me` now finds your deals.
+
+### Changed — may break callers
+
+- **`sync` copies your deals, not the whole account.** It keeps your deals and leads, the ones nobody owns, and the
+  contacts and companies you own or those deals name, as b24 and amo do. A copy made before this version narrows to
+  your deals at the first sync after you name your owner. A profile with no owner named refuses to sync and lists the
+  owners (`hubspot.owner-missing`), and a scope of `all` is refused (`hubspot.scope-all-refused`). A colleague's
+  client is still read live with `people list` and `organizations list`.
+- **The first sync after this upgrade reads every contact and company of the account once,** to keep only yours. On a
+  large account it may stop at the request budget and need `sync` again a few times. A change of owner in the middle
+  of such a read starts it over, so none of the new owner's contacts is left out.
+
+### Fixed
+
+- **Times show in your own time zone, with the offset.** Text output printed stored times in UTC with no mark; it now
+  shows the computer's zone, such as `2026-01-15 00:30 +01:00`, and a `--compact` row gives the full date with its
+  year. A `--json` answer keeps every UTC field and adds `<field>_local` beside it, with the zone in `meta.timezone`.
+- **A shorter first `--help` screen** that points agents to `hubspot skill show` first, and a `commands` list over
+  8 KB prints an index of its groups.
+- **The large `api` skill references come in parts** (`api-basic-1` to `api-basic-5`, `api-batch-1` to
+  `api-batch-3`), so an agent reads only the part it needs. `skill show api` lists them.
+- Built on @wirecat/cli-core 3.9.0 and @wirecat/cli-base 3.2.1 (were 3.6.0 and 3.1.4).
+- **The skill sends "find a deal by what its notes say" to `wcat search all`.** It said wcat matches CRM records by
+  title only; wcat finds a deal by the words of its activities too, and by their meaning once
+  `hubspot <profile> sync --embed` has built their vectors. `hubspot`'s own `search all` stays the fallback without wcat, and
+  the CRM's custom fields are searched only by `hubspot`.
+- **The skill sends every read of the synced CRM to `wcat` first.** An agent picks one skill by its description, and
+  the old one claimed every HubSpot question for `hubspot`. The description now keeps `hubspot` for syncing, changing
+  records and setup, and sends "how does a deal stand, what is open, who is this client, what was said" to
+  `wcat search all`, `wcat deals list` and `wcat deals context`. `hubspot`'s own search and reads stay the fallback
+  without wcat.
+- **The agent skill is a 6 KB core that sends searches to `wcat` first.** `SKILL.md` keeps what hubspot does, the
+  profile rule, the usual read in six steps, the write boundaries and the mistakes agents made in tests; the detail
+  moved to new `references/reading.md`, `writing.md`, `setup.md` and `output.md`. It says `wcat search all` searches
+  the CRM together with mail, chats and notes, and that `hubspot`'s own `search all` is the one that finds deals by
+  what their notes and calls mean. It names `close_date`, not `closed_date`, as a deal's close date.
+  `references/reading.md` points to `skill show api` for the raw API, not to one group file, so it keeps working when
+  a large group is split into parts.
+
 ## 0.11.2 — 30.11.2026
 
 ### Added
