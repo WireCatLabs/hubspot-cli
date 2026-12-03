@@ -1,4 +1,4 @@
-import { CliError } from "@wirecat/cli-base"
+import { CliError, isCliError } from "@wirecat/cli-base"
 import {
   type CrmField,
   type CrmItem,
@@ -400,3 +400,9 @@ export const toField = (raw: Raw): CrmField | null => {
  * saved twice.
  */
 export const OVERLAP_MS = 10 * 60_000
+
+/** A refusal for a missing scope names the scope core's gap shows, the one HubSpot named or the one the API needs. */
+export const scoped = (error: unknown, scope: string) =>
+  isCliError(error) && error.code === "permission_error" && typeof error.details.scope !== "string"
+    ? new CliError(error.code, error.message, { ...error.details, scope })
+    : error

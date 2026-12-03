@@ -2,11 +2,12 @@ import { CliError } from "@wirecat/cli-base"
 import { type CrmUser, crmValues } from "@wirecat/cli-core"
 import type { HubSpotTransport } from "../hubspot/transport.js"
 import { IDENTITY } from "../identity.js"
-import { nextOf, resultsOf, toUser } from "./records.js"
+import { nextOf, resultsOf, scoped, toUser } from "./records.js"
 
 const { id } = crmValues
 
 const PAGE = 100
+export const OWNERS_SCOPE = "crm.objects.owners.read"
 
 /** One owner the person signing in may name as themselves: HubSpot's owner `id`, what `hubspot_owner_id` holds. */
 export interface OwnerChoice {
@@ -31,8 +32,14 @@ export const listOwners = async (hub: HubSpotTransport, archived: boolean): Prom
 }
 
 /** The active owners, the only ones a person signing in can be. */
-export const ownerChoices = async (hub: HubSpotTransport): Promise<OwnerChoice[]> =>
-  (await listOwners(hub, false)).map(({ externalId, name, email }) => ({ id: externalId, name, email: email ?? null }))
+export const ownerChoices = async (hub: HubSpotTransport): Promise<OwnerChoice[]> => {
+  try {
+    const owners = await listOwners(hub, false)
+    return owners.map(({ externalId, name, email }) => ({ id: externalId, name, email: email ?? null }))
+  } catch (error) {
+    throw scoped(error, OWNERS_SCOPE)
+  }
+}
 
 const described = (one: OwnerChoice) => {
   const about = [one.name, one.email].filter((part, at, all) => part && all.indexOf(part) === at).join(", ")

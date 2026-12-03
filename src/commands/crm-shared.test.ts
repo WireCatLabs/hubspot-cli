@@ -43,6 +43,8 @@ describe("the shared CRM commands over a HubSpot account", () => {
     const { hub: account } = seededHubspot()
     await hubspot(["work", "session", "start", "--owner", "501"], { keyring, account, env, stdin: FAKE_TOKEN })
     expect((await hubspot(["work", "sync"], { keyring, account, env })).code).toBe(0)
+    const unassigned = `crm.hubspot:${FAKE_ACCOUNT}.unassigned`
+    expect((await hubspot(["work", "config", "set", unassigned, "501"], { keyring, account, env })).code).toBe(0)
     const changed = await hubspot(["work", "session", "update", "--owner", "502", "--json"], { keyring, account, env })
     expect(changed.code, changed.err).toBe(0)
     const synced = await hubspot(["work", "sync", "--json"], { keyring, account, env })

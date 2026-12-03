@@ -46,12 +46,14 @@ export const signInFor = (token: string, who: AccountAnswer, ownerId?: string): 
 /**
  * A new owner makes the account's copy theirs: cli-core's `self` is unset, so the next sync records the new owner
  * instead of refusing them, and the scope is set to `mine` by the owner's hand, so the narrowing of a copy that held
- * the whole account is not held back as a likely mistake.
+ * the whole account is not held back as a likely mistake. `unassigned` was chosen for the previous owner and would
+ * replace the new one in the scope, so it is unset too.
  */
 export const adoptOwner = async (command: Command, portalId: string) => {
   const { env } = contextOf(command)
   const key = { provider: PROVIDER.name, account: portalId }
   await changeStoreSetting(IDENTITY, env, crmSettingKey(key, "self"), undefined)
+  await changeStoreSetting(IDENTITY, env, crmSettingKey(key, "unassigned"), undefined)
   await changeStoreSetting(IDENTITY, env, crmSettingKey(key, "scope"), "mine")
 }
 
@@ -113,14 +115,14 @@ const verify: TokenSessionOptions["verify"] = async (command: Command, token, ev
     const owner = chosenOwner(await ownerChoices(hub), command.opts<{ owner?: string }>().owner, profile)
     return { id: who.account, account: { ...who, owner } }
   }
-  const ownerId = keptOwner(command, token)
+  const ownerId = signedInOwner(command, token)
   if (!ownerId) return { id: who.account, account: { ...who, owner: null } }
   const found = (await ownerChoices(hub)).find((one) => one.id === ownerId)
   return { id: who.account, account: { ...who, owner: found ?? { id: ownerId, name: null, email: null } } }
 }
 
 /** The owner this token's sign-in names: `WCHUBSPOT_OWNER` beside `WCHUBSPOT_TOKEN`, or the saved entry's. */
-const keptOwner = (command: Command, token: string): string | undefined => {
+const signedInOwner = (command: Command, token: string): string | undefined => {
   try {
     const kept = storedSignIn(command)
     return kept?.token === token ? kept.ownerId : undefined
@@ -146,7 +148,6 @@ const savedSignIn = (command: Command): { signIn: SignIn; storage: "keyring" | "
 const updateCommand = () =>
   annotate(new Command("update"), {
     effects: { local: "write", remote: "read" },
-    lifetime: "interactive",
     mcp: false,
     examples: [`${IDENTITY.command} work session update --owner 501`],
   })
@@ -162,8 +163,8 @@ const updateCommand = () =>
       const { signIn, storage } = savedSignIn(this)
       const choices = await contextOf(this).run((events) => ownerChoices(hubFor(this, signIn, events)))
       const owner = chosenOwner(choices, args.owner, profile)
-      tokens.write(profile, encodeSignIn({ ...signIn, ownerId: owner.id }), storage)
       await adoptOwner(this, signIn.portalId)
+      tokens.write(profile, encodeSignIn({ ...signIn, ownerId: owner.id }), storage)
       renderAnswer(this, outputFor(this), itemOf({ profile, account: signIn.portalId, owner, state: "saved" }))
     })
 

@@ -580,6 +580,31 @@ it("under mine, keeps the contacts and companies the owners hold or their deals 
   expect(whole.items.map((one) => one.externalId)).toContain(carl)
 })
 
+it("under mine, a change round reads an unchanged contact and company a deal came to name, once", async () => {
+  let now = Date.now()
+  const { hub } = seededHubspot({ now: () => now })
+  const dora = hub.put("contacts", { firstname: "Dora", email: "dora@example.org", hubspot_owner_id: "502" })
+  const delta = hub.put("companies", { name: "Delta", domain: "delta.example.org", hubspot_owner_id: "502" })
+  const deal = hub.put("deals", { dealname: "Delta roof", hubspot_owner_id: "502", pipeline: "default" })
+  hub.link("deals", deal, "contacts", dora)
+  hub.link("deals", deal, "companies", delta)
+  const source = over(hub, () => now, 2, 2)
+  const mine: CrmCallContext = { ...context, scope: { mode: "mine", self: "501", also: [] } }
+  const before = await full((page) => source.changes("person", null, page, mine))
+  expect(before.items.map((one) => one.externalId)).not.toContain(dora)
+  now += 3_600_000
+  hub.touch("deals", deal, { hubspot_owner_id: "501" })
+  now += 60_000
+  const since = new Date(now - 120_000).toISOString()
+  const fresh = over(hub, () => now, 2, 2)
+  const people = await full((page) => fresh.changes("person", since, page, mine))
+  expect(people.items.map((one) => one.externalId)).toEqual([dora])
+  const companies = await full((page) => fresh.changes("organization", since, page, mine))
+  expect(companies.items.map((one) => one.externalId)).toEqual([delta])
+  const reads = hub.calls.filter((call) => call.url.pathname === "/crm/objects/2026-03/contacts/batch/read")
+  expect(reads).toHaveLength(1)
+})
+
 it("under mine, an account without leads still narrows its contacts by the owners' deals", async () => {
   const { hub, ids } = seededHubspot({ refuse: ["leads"] })
   const source = over(hub)
@@ -598,5 +623,7 @@ it("names the owner as self, and only a sync refuses the scope all or a missing 
   await expect(all.self?.()).rejects.toMatchObject({ details: { reason: "hubspot.scope-all-refused" } })
   const none = hubspotCrmSource(() => transport, { sync: { profile: "work", asked: asked("mine") } })
   await expect(none.self?.()).rejects.toMatchObject({ details: { reason: "hubspot.owner-missing" } })
+  const gone = hubspotCrmSource(() => transport, { owner: "999", sync: { profile: "work", asked: asked("mine") } })
+  await expect(gone.self?.()).rejects.toMatchObject({ details: { reason: "hubspot.owner-unknown" } })
   expect(await hubspotCrmSource(() => transport, {}).isAdmin?.()).toBe(true)
 })

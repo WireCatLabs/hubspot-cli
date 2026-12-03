@@ -89,12 +89,12 @@ const openProfile = async (command: Command, { readOnly }: { readOnly: boolean }
     return { mode: (await store.crm.scope(account)).mode, setting: crmSettingKey(account, "scope") }
   }
   let source: ReturnType<typeof hubspotCrmSource> | undefined
-  // Only a sync copies: it alone refuses `all` and a profile with no owner named.
+  // Only the CRM sync copies: it alone refuses `all` and a profile with no owner named.
   const crm = () =>
     (source ??= hubspotCrmSource(hub, {
       ...(environment.now ? { now: environment.now } : {}),
       ...(owner ? { owner } : {}),
-      ...(command.name() === "sync" ? { sync: { profile, asked } } : {}),
+      ...(command.name() === "sync" && !command.parent?.parent ? { sync: { profile, asked } } : {}),
     }))
   return {
     profile,

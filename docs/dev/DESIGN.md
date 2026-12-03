@@ -49,14 +49,18 @@ Decided 2026-11-17 with the plan in cli-private `plans/2026-11-16-cli-factory/hu
   default, never the first. The id is kept in the sign-in beside the token (`WCHUBSPOT_OWNER` beside
   `WCHUBSPOT_TOKEN`); `session status --check` shows it, `users list` lists the owners, and `session update --owner <id>`
   changes it, which also unsets cli-core's
-  `crm.hubspot:<portal>.self` and sets the scope to `mine`, so the next sync narrows the copy to the new owner. The
+  `crm.hubspot:<portal>.self` and `unassigned` (chosen for the previous owner, it would replace the new one) and sets
+  the scope to `mine`, so the next sync narrows the copy to the new owner. A sync checks the owner is still active
+  (`hubspot.owner-unknown`), `WCHUBSPOT_OWNER` included. The
   source's `self()` is that owner, as b24's and amo's are their sign-in's user: a sync keeps its deals and leads and
   the ones nobody holds (cli-core's rule), and the source keeps only the contacts and companies the owner holds or
-  those deals and leads name. A sync refuses `scope all` (`hubspot.scope-all-refused`), as b24 and amo do. `setup
+  those deals and leads name. A change round also reads by id (`batch/read`) the unchanged contacts and companies
+  that the owner's deals and leads changed since the last round name, such as a deal reassigned to them. A sync refuses `scope all` (`hubspot.scope-all-refused`), as b24 and amo do. `setup
   apply` cannot list the owners before it has the key: it keeps the key without one (or the one named before for the
   same account), and Desktop asks right after; a sync refuses until one is named. `isAdmin` is true: the key reads the
   whole account whoever named themselves, so the copy is read whole offline and no daily limit on other contacts
-  applies. Known gap: a contact that leaves the owner's deals in a change round stays in the copy until a narrowing
+  applies. For the same reason `unassigned` may name any owner, as an admin's may in b24: the key already reads them
+  all. Known gap: a contact that leaves the owner's deals in a change round stays in the copy until a narrowing
   or `sync --rescan` removes it.
 - **`WCHUBSPOT_TOKEN`** needs `WCHUBSPOT_ACCOUNT`, the portal id, as amo's `AMO_TOKEN` needs `AMO_HOST`
   (`account.id-missing` without it). A CRM command that reaches HubSpot (its effects say `remote`) asks once whose
