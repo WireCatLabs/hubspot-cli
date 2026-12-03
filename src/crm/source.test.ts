@@ -579,6 +579,14 @@ it("under mine, keeps the contacts and companies the owners hold or their deals 
   expect(await source.changes("person", `${new Date(now - 60_000).toISOString()}#502`, undefined, mine)).toEqual({
     reset: true,
   })
+  expect(await source.changes("person", new Date(now - 60_000).toISOString(), undefined, mine)).toEqual({ reset: true })
+  const first = await source.changes("person", null, undefined, mine)
+  if ("reset" in first || !first.hasMore) throw new Error("a first page with more after it")
+  expect(first.nextCursor).toMatch(/#501$/)
+  const switched: CrmCallContext = { ...context, scope: { mode: "mine", self: "501", also: ["502"] } }
+  expect(await source.changes("person", null, first.nextCursor, switched)).toEqual({ reset: true })
+  const twice: CrmCallContext = { ...context, scope: { mode: "mine", self: "501", also: ["501", "501"] } }
+  expect(await source.changes("person", null, first.nextCursor, twice)).not.toEqual({ reset: true })
   const theirs: CrmCallContext = { ...context, scope: { mode: "mine", self: "501", also: ["502"] } }
   const chosen = await full((page) => source.changes("person", null, page, theirs))
   expect(chosen.items.map((one) => one.externalId)).toContain(carl)
