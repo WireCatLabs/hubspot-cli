@@ -287,12 +287,15 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
     const [at = "", listedFor = ""] = cursor?.split("#") ?? []
     const since = cursor === null ? null : Date.parse(at)
     if (since !== null && (Number.isNaN(since) || listedFor !== owners)) return { reset: true }
-    const { after, spot: saved, started } = pageOf(page, now())
+    const [listed = "", pagedFor = ""] = page?.split("#") ?? []
+    if (page && pagedFor !== owners) return { reset: true }
+    const { after, spot: saved, started } = pageOf(page ? listed : undefined, now())
+    const tag = owners ? `#${owners}` : ""
     const defined = await synced(kind, caller)
     const properties = propertiesFor(type, defined)
     const ended = {
       hasMore: false as const,
-      cursor: `${new Date(started).toISOString()}${owners ? `#${owners}` : ""}`,
+      cursor: `${new Date(started).toISOString()}${tag}`,
     }
     if (since === null) {
       const query: Query = {
@@ -316,7 +319,7 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
       )
       const items = await mapped(kind, rows, defined, caller)
       const next = nextOf(body)
-      return next ? { items, hasMore: true, nextCursor: `l${next}@${started}` } : { items, ...ended }
+      return next ? { items, hasMore: true, nextCursor: `l${next}@${started}${tag}` } : { items, ...ended }
     }
     const spot: Spot = saved ?? { from: since - OVERLAP_MS, offset: 0 }
     const { rows, more } = await search(
@@ -336,7 +339,7 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
       caller,
     )
     if (!next) return { items, ...ended }
-    return { items, hasMore: true, nextCursor: `s${next.from}.${next.offset}@${started}` }
+    return { items, hasMore: true, nextCursor: `s${next.from}.${next.offset}@${started}${tag}` }
   }
 
   const known = async (kind: CrmLiveKind, caller: HubSpotTransport) => fields(kind, caller)
@@ -414,11 +417,12 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
   const chosen = (scope: Extract<CrmScope, { mode: "mine" }>) => (scope.also.length ? scope.also : [scope.self])
 
   /**
-   * The owners a contact or company round was read for, kept in its cursor: cli-core re-reads only deals and leads in
-   * full when the scope changes, so a round under other owners starts over to read the new owner's clients.
+   * The owners a contact or company round was read for, kept in its cursor and its pages: cli-core re-reads only deals
+   * and leads in full when the scope changes, so a round or a half-read list under other owners starts over to read
+   * the new owner's clients.
    */
   const ownersOf = (kind: CrmKind, scope: CrmScope | undefined) =>
-    scope?.mode === "mine" && isClient(kind) ? [...chosen(scope)].sort().join(",") : ""
+    scope?.mode === "mine" && isClient(kind) ? [...new Set(chosen(scope))].sort().join(",") : ""
 
   /** Under `mine`, a contact or company stays only when a chosen owner holds it or one of their deals names it. */
   const kept = async (kind: CrmKind, rows: Raw[], caller: HubSpotTransport, scope: CrmScope | undefined) => {
