@@ -12,6 +12,7 @@ import {
 } from "@wirecat/cli-core"
 import type { Command } from "commander"
 import { configuration } from "./config.js"
+import { ownerIdOf } from "./crm/owners.js"
 import {
   type HubSpotTransport,
   type HubSpotWriteTransport,
@@ -61,6 +62,8 @@ export interface SignIn {
   uiDomain: string | null
   /** The account's IANA time zone: HubSpot's daily allowance comes back at its midnight. */
   timeZone?: string
+  /** The HubSpot owner the person named as themselves: whose deals a `mine` copy keeps (NEED-2966). */
+  ownerId?: string
 }
 
 export const encodeSignIn = (signIn: SignIn): string => JSON.stringify(signIn)
@@ -77,16 +80,31 @@ export const decodeSignIn = (secret: string): SignIn => {
     throw new CliError("configuration_error", "the saved sign-in is not one hubspot wrote; run session start again", {
       reason: "session.unreadable",
     })
+  const ownerId = ownerIdOf(found.ownerId)
   return {
     token: found.token,
     portalId: found.portalId,
     uiDomain: typeof found.uiDomain === "string" ? found.uiDomain : null,
     // An entry written before the time zone was kept holds `utcOffsetMs`, which is ignored.
     ...(typeof found.timeZone === "string" && found.timeZone ? { timeZone: found.timeZone } : {}),
+    ...(ownerId ? { ownerId } : {}),
   }
 }
 
 export const ACCOUNT_VARIABLE = `${IDENTITY.envPrefix}_ACCOUNT`
+export const OWNER_VARIABLE = `${IDENTITY.envPrefix}_OWNER`
+
+/** The owner `WCHUBSPOT_OWNER` names beside `WCHUBSPOT_TOKEN`, checked for its shape only. */
+const environmentOwner = (env: NodeJS.ProcessEnv): string | undefined => {
+  const named = env[OWNER_VARIABLE]?.trim()
+  if (!named) return undefined
+  const ownerId = ownerIdOf(named)
+  if (!ownerId)
+    throw new CliError("configuration_error", `${OWNER_VARIABLE} must be a HubSpot owner's id, digits only`, {
+      reason: "owner.id-malformed",
+    })
+  return ownerId
+}
 
 /** The account `WCHUBSPOT_ACCOUNT` names, checked for its shape only; `undefined` when it is not set. */
 export const environmentAccount = (env: NodeJS.ProcessEnv): string | undefined => {
@@ -118,7 +136,8 @@ export const storedSignIn = (command: Command): SignIn | undefined => {
         `\`${IDENTITY.command} ${profile} session status --check\` with the token alone prints it`,
       { reason: "account.id-missing" },
     )
-  return { token: stored.secret, portalId, uiDomain: null }
+  const ownerId = environmentOwner(env)
+  return { token: stored.secret, portalId, uiDomain: null, ...(ownerId ? { ownerId } : {}) }
 }
 
 /** Whether this run's key comes from `WCHUBSPOT_TOKEN`, whose account nobody has checked yet. */

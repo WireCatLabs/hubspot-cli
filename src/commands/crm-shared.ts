@@ -83,23 +83,34 @@ const openProfile = async (command: Command, { readOnly }: { readOnly: boolean }
     open: openHubspotStore,
     account: accountOf,
   })
+  const owner = storedSignIn(command)?.ownerId
+  const asked = async () => {
+    const { crmSettingKey } = await import("@wirecat/cli-core")
+    return { mode: (await store.crm.scope(account)).mode, setting: crmSettingKey(account, "scope") }
+  }
   let source: ReturnType<typeof hubspotCrmSource> | undefined
-  const crm = () => (source ??= hubspotCrmSource(hub, environment.now ? { now: environment.now } : {}))
+  // Only a sync copies: it alone refuses `all` and a profile with no owner named.
+  const crm = () =>
+    (source ??= hubspotCrmSource(hub, {
+      ...(environment.now ? { now: environment.now } : {}),
+      ...(owner ? { owner } : {}),
+      ...(command.name() === "sync" ? { sync: { profile, asked } } : {}),
+    }))
   return {
     profile,
     account,
-    // A service key or a private app token belongs to the account, not a user: the source has no `self`, so the copy
-    // is the whole account and every profile reads all of it.
-    user: null,
+    // A key belongs to the account, not a user: the person named their own HubSpot owner at sign-in (NEED-2966).
+    user: owner ?? null,
     store,
     env,
     locked: Boolean(env[`${IDENTITY.envPrefix}_PROFILE_LOCK`]),
     source: crm,
-    // No `self`: the key is the account's, so every `--owner` gives the record to someone else (crm.assign-others).
+    // With no owner named, every `--owner` gives the record to someone else (crm.assign-others).
     writes: () => ({
       writer: hubspotCrmWriter(hub, crm),
       app: IDENTITY,
       env,
+      ...(owner ? { self: owner } : {}),
       warn: outputFor(command).renderer.warn,
       alsoChecks: crmApiKeys,
       // contextOf, not resolveSettings: it carries the levels `mcp serve --permission` tightened.

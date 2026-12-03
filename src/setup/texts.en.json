@@ -15,5 +15,5 @@
   "failed.title": "The check did not pass",
   "failed.body": "The key did not pass hubspot's check, so nothing was saved. Check the key and your connection, then try again.",
   "done.title": "Connected",
-  "done.body": "The profile is ready. Copy your deals and their contacts and companies into WireCat, then list the open ones:"
+  "done.body": "The profile is ready. Name your HubSpot owner, so the copy keeps your deals and their contacts and companies, then copy them into WireCat:"
 }

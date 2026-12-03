@@ -38,8 +38,8 @@ key for the account, which a super admin makes once in HubSpot's settings.
 ## Things a newcomer would not guess
 
 - **The key belongs to the account, not to you.** HubSpot's service key, the key `hubspot` signs in with, names no
-  user. So `hubspot` copies the deals of the whole account, and `owner:me` finds nobody: the agent filters by the
-  owner's id from `hubspot work users list` instead.
+  user. So you name your own HubSpot owner when you sign in, and `hubspot` copies your deals and their contacts and
+  companies, not a colleague's. `owner:me` is the owner you named.
 - **Make a service key, not a private app.** HubSpot stopped new private apps on 26 October 2026. The token of a
   private app you already have still works. [Install](installation.md#make-a-key) shows where to click.
 - **The key's scopes decide what can change.** Without the write scopes the key only reads, whatever the settings in
@@ -120,7 +120,7 @@ Or in a terminal:
 ```sh
 npm install -g @wirecat/hubspot-cli
 hubspot skill install                 # teaches Claude Code, Codex and Gemini CLI to use hubspot
-hubspot work session start            # paste the service key when asked
+hubspot work session start --owner <id>  # paste the service key; without --owner it lists the owners
 hubspot work sync                     # copy your deals with their contacts and companies
 hubspot work deals list status:open   # your open deals, read from the copy
 ```

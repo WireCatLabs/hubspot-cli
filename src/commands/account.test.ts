@@ -21,7 +21,7 @@ const storedAccounts = async () => {
 const syncedWork = async () => {
   const keyring = memoryKeyring()
   const { hub: account } = seededHubspot()
-  const started = await hubspot(["work", "session", "start"], { account, keyring, stdin: FAKE_TOKEN })
+  const started = await hubspot(["work", "session", "start", "--owner", "501"], { account, keyring, stdin: FAKE_TOKEN })
   expect(started.code).toBe(0)
   const synced = await hubspot(["work", "sync", "--json"], { account, keyring })
   expect([synced.code, synced.err]).toEqual([0, ""])

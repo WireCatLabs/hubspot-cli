@@ -106,7 +106,7 @@ it asks. Or in a terminal:
 ```sh
 npm install -g @wirecat/hubspot-cli
 hubspot skill install                  # the agent skill, for Claude Code, Codex and Gemini CLI
-hubspot work session start             # paste the key when asked, it goes to the keyring
+hubspot work session start --owner <id>  # paste the key when asked; without --owner it lists the owners
 hubspot work sync                      # copy your deals, contacts and companies
 hubspot work deals list status:open
 ```
@@ -198,9 +198,9 @@ More: [use it](https://github.com/WireCatLabs/hubspot-cli/blob/main/docs/usage.m
 
 ## How it works
 
-- **A key, not a user.** A service key or a private app token belongs to the account, not to a person. `hubspot`
-  copies the whole account, and `owner:me` names nobody: filter by the owner's id from `users list`, such as
-  `owner:51234567`.
+- **A key, not a user.** A service key or a private app token belongs to the account, not to a person, so you name
+  your own HubSpot owner when you sign in. `hubspot` copies your deals and leads, the ones nobody owns, and their
+  contacts and companies, never a colleague's. `owner:me` is the owner you named; `session update --owner <id>` changes it.
 - **Polite to HubSpot.** `hubspot` sends at most 4 requests a second for each profile, under HubSpot's limits on
   every plan. When the account has spent its daily allowance, it says when the allowance comes back.
 - **Made for scripts.** `--json` prints one JSON value, and every error has a code to branch on.

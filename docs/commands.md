@@ -68,8 +68,9 @@ hubspot session start [options]
 | Option | What it does |
 |---|---|
 | `--credential-storage <storage>` | where the token is kept: keyring, which falls back to a private file by itself, or file. Default: `keyring`. |
+| `--owner <user>` | your HubSpot owner, whose deals are yours: the error without it lists them. |
 
-**Example:** `hubspot personal session start`, `hubspot personal session start --credential-storage file`
+**Example:** `hubspot work session start --owner 501`, `hubspot work session start --owner 501 --credential-storage file`
 
 ### `hubspot session status`
 
@@ -106,6 +107,22 @@ hubspot session list
 ```
 
 **Example:** `hubspot session list`, `hubspot session list --json`
+
+### `hubspot session update`
+
+change which HubSpot owner is you, one of the active ones users list shows: the next sync keeps that owner's deals and leads and their contacts and companies, and marks the rest deleted here. HubSpot is not changed
+
+**Changes something on this computer only.**
+
+```sh
+hubspot session update [options]
+```
+
+| Option | What it does |
+|---|---|
+| `--owner <user>` | the owner's id, from users list or the error that lists them. |
+
+**Example:** `hubspot work session update --owner 501`
 
 ## `hubspot sync`
 

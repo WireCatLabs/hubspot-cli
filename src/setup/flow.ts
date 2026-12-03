@@ -11,6 +11,20 @@ import en from "./texts.en.json" with { type: "json" }
 import es from "./texts.es.json" with { type: "json" }
 import ru from "./texts.ru.json" with { type: "json" }
 
+/** The owner a profile named before, kept while the new key reaches the same account. */
+const keptOwner = (command: Command, account: string) => {
+  try {
+    const kept = storedSignIn(command)
+    return kept?.portalId === account ? kept.ownerId : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The owner is not asked here: listing them needs the key this step checks. Desktop shows them after this step, and
+ * the done step names the commands; a sync refuses until one is named.
+ */
 const checkedToken = async (command: Command, token: string) => {
   const { env, profile, keyring, settings, run } = contextOf(command)
   const who = await run((events) => accountAnswer(hubFor(command, { token }, events)))
@@ -20,7 +34,7 @@ const checkedToken = async (command: Command, token: string) => {
     { env, profile, profiles: settings.configuredProfiles, ...(keyring ? { keyring } : {}) },
     { account: who.account },
   )
-  return { who, signIn: signInFor(token, who) }
+  return { who, signIn: signInFor(token, who, keptOwner(command, who.account)) }
 }
 
 /** The same proof `session start` runs, and the same sign-in it keeps: the token with the account beside it. */
@@ -105,7 +119,11 @@ export const hubspotSetup = defineSetup({
       title: "done.title",
       blocks: [
         { type: "text", text: "done.body" },
-        { type: "code", code: "hubspot <profile> sync\nhubspot <profile> deals list status:open", copy: true },
+        {
+          type: "code",
+          code: "hubspot <profile> users list\nhubspot <profile> session update --owner <id>\nhubspot <profile> sync",
+          copy: true,
+        },
       ],
     },
   },

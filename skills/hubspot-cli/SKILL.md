@@ -44,7 +44,8 @@ Without one, an account command exits `2` and lists the profiles in `details.pro
 5. One deal with its contacts, company, owner and stage: `hubspot work deals show deal:12 --json`.
 6. A client, live: `hubspot work people list "Anna" --json`.
 
-- **The key names no user,** so `owner:me` names nobody: take the owner's id from `users list` and use `owner:<id>`.
+- **The owner names their HubSpot owner** at sign-in: `owner:me` is that owner, and the copy holds their deals and
+  clients only. A colleague's client is read live with `people list`. Never run `session update --owner` for them.
 - **Ids are strings.** Pass `deal:12` and `"57164"` back unchanged.
 - **A name that fits several records is an error** (`*.ambiguous`): take an id from its candidates, never the first.
 - **Missing is not absent.** A sync can be partial yet exit `0`: read `complete` and `issues`. Activities are copied

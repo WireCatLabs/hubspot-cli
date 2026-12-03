@@ -13,15 +13,52 @@ const freshStore = () => ({ MESSAGING_STORE: join(mkdtempSync(join(tmpdir(), "st
 const titles = (items: unknown) => (items as { title: string }[]).map((one) => one.title).sort()
 
 describe("the shared CRM commands over a HubSpot account", () => {
-  it("sync copies the whole account, so a key with no user reads every deal offline", async () => {
+  it("sync keeps the named owner's deals and the ones nobody holds, never a colleague's", async () => {
     const env = freshStore()
     const { hub: account } = seededHubspot()
     const synced = await hubspot(["work", "sync", "--json"], { account, env })
     expect([synced.code, synced.err]).toEqual([0, ""])
+    expect(synced.json().item).toMatchObject({ scope: { mode: "mine", self: "501", also: [] } })
     const listed = await hubspot(["work", "deals", "list", "--offline", "--json"], { account, env })
-    expect(titles(listed.json().items)).toEqual(["Example kitchen", "Example lost", "Example won"])
+    expect(titles(listed.json().items)).toEqual(["Example kitchen", "Example won"])
     const leads = await hubspot(["work", "leads", "list", "--offline", "--json"], { account, env })
     expect(titles(leads.json().items)).toEqual(["Example lead", "Example qualified"])
+  })
+
+  it("a sync with no owner named copies nothing and lists the owners to choose from", async () => {
+    const env = freshStore()
+    const keyring = memoryKeyring({
+      "hubspot-cli:token:work": JSON.stringify({ token: FAKE_TOKEN, portalId: FAKE_ACCOUNT, uiDomain: null }),
+    })
+    const { hub: account } = seededHubspot()
+    const ran = await hubspot(["work", "sync", "--json"], { keyring, account, env })
+    expect(JSON.stringify(ran.json())).toContain("hubspot.owner-missing")
+    expect(ran.out + ran.err).toContain("502 (Boris Example, boris@example.com)")
+    expect(account.calls.some((one) => one.url.pathname.startsWith("/crm/objects/"))).toBe(false)
+  })
+
+  it("a new owner named after a sync makes the copy theirs at the next sync", async () => {
+    const env = freshStore()
+    const keyring = memoryKeyring()
+    const { hub: account } = seededHubspot()
+    await hubspot(["work", "session", "start", "--owner", "501"], { keyring, account, env, stdin: FAKE_TOKEN })
+    expect((await hubspot(["work", "sync"], { keyring, account, env })).code).toBe(0)
+    const changed = await hubspot(["work", "session", "update", "--owner", "502", "--json"], { keyring, account, env })
+    expect(changed.code, changed.err).toBe(0)
+    const synced = await hubspot(["work", "sync", "--json"], { keyring, account, env })
+    expect([synced.code, synced.err]).toEqual([0, ""])
+    expect(synced.json().item).toMatchObject({ scope: { mode: "mine", self: "502" } })
+    const listed = await hubspot(["work", "deals", "list", "--offline", "--json"], { keyring, account, env })
+    expect(titles(listed.json().items)).toEqual(["Example lost", "Example won"])
+  })
+
+  it("refuses to copy the whole account, as b24 and amo do", async () => {
+    const env = freshStore()
+    const { hub: account } = seededHubspot()
+    const setting = `crm.hubspot:${FAKE_ACCOUNT}.scope`
+    expect((await hubspot(["work", "config", "set", setting, "all"], { account, env })).code).toBe(0)
+    const ran = await hubspot(["work", "sync", "--json"], { account, env })
+    expect(JSON.stringify(ran.json())).toContain("hubspot.scope-all-refused")
   })
 
   it("files the copy under the account's portal id", async () => {
@@ -44,13 +81,18 @@ describe("the shared CRM commands over a HubSpot account", () => {
       env: { ...freshStore(), WCHUBSPOT_TOKEN: FAKE_TOKEN },
     })
     expect(alone.json()).toMatchObject({ error: { code: "configuration_error", reason: "account.id-missing" } })
-    const env = { ...freshStore(), WCHUBSPOT_TOKEN: FAKE_TOKEN, WCHUBSPOT_ACCOUNT: FAKE_ACCOUNT }
+    const env = {
+      ...freshStore(),
+      WCHUBSPOT_TOKEN: FAKE_TOKEN,
+      WCHUBSPOT_ACCOUNT: FAKE_ACCOUNT,
+      WCHUBSPOT_OWNER: "501",
+    }
     const { hub: account } = seededHubspot()
     const synced = await hubspot(["work", "sync", "--json"], { keyring, env, account })
     expect([synced.code, synced.err]).toEqual([0, ""])
     const reading = seededHubspot().hub
     const listed = await hubspot(["work", "deals", "list", "--json"], { keyring, env, account: reading })
-    expect(titles(listed.json().items)).toHaveLength(3)
+    expect(titles(listed.json().items)).toHaveLength(2)
     expect(reading.calls).toEqual([])
     const api = await hubspot(["work", "api", "deals-list", "--json"], { keyring, env, account })
     expect(api.code).toBe(0)
@@ -98,7 +140,12 @@ describe("the shared CRM commands over a HubSpot account", () => {
   })
 
   it("a local write with WCHUBSPOT_TOKEN asks nothing, and takes only the account a checked run saved", async () => {
-    const env = { ...freshStore(), WCHUBSPOT_TOKEN: FAKE_TOKEN, WCHUBSPOT_ACCOUNT: FAKE_ACCOUNT }
+    const env = {
+      ...freshStore(),
+      WCHUBSPOT_TOKEN: FAKE_TOKEN,
+      WCHUBSPOT_ACCOUNT: FAKE_ACCOUNT,
+      WCHUBSPOT_OWNER: "501",
+    }
     const keyring = memoryKeyring()
     const apply = ["work", "store", "apply", "--offline", "--yes", "--json"]
     const before = await hubspot(apply, { keyring, env })
@@ -133,7 +180,7 @@ describe("the shared CRM commands over a HubSpot account", () => {
 
   it("a profile that ended its session names the command that signs it in", async () => {
     const keyring = memoryKeyring()
-    await hubspot(["home", "session", "start"], { keyring, stdin: FAKE_TOKEN })
+    await hubspot(["home", "session", "start", "--owner", "501"], { keyring, stdin: FAKE_TOKEN })
     await hubspot(["home", "session", "end"], { keyring })
     const ran = await hubspot(["home", "sync", "--json"], { keyring, env: freshStore() })
     expect(ran.json()).toMatchObject({ error: { code: "authentication_error", reason: "session.missing" } })

@@ -73,6 +73,17 @@
     },
     {
       "path": [
+        "session",
+        "update"
+      ],
+      "summary": "change your HubSpot owner: whose deals the copy keeps",
+      "effects": {
+        "remote": "read",
+        "local": "write"
+      }
+    },
+    {
+      "path": [
         "sync"
       ],
       "summary": "bring the CRM's copy in the local store up to date: pipelines, companies,…",

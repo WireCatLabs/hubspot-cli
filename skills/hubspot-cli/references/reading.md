@@ -10,10 +10,12 @@ The profile rule and the usual read are in [SKILL.md](../SKILL.md). This file ha
 - `hubspot deals list --help` lists the query fields; `--json=ref,title,stage` keeps only those fields.
 - `changes list` shows what the syncs saw change, for a morning digest.
 
-## The key names no user
+## Whose deals the copy holds
 
-A HubSpot key belongs to the account, so `owner:me` names nobody. Take the owner's id from
-`hubspot work users list --json` and filter by `owner:<id>`.
+A HubSpot key belongs to the account, so the owner names their own HubSpot owner at sign-in. The copy holds that
+owner's deals and leads, the ones nobody owns, and their contacts and companies. `owner:me` is the named owner; another
+owner's id comes from `hubspot work users list --json`. A sync that says `hubspot.owner-missing` waits for the owner
+to run `hubspot work session update --owner <id>`: tell them, never choose for them.
 
 ## Missing is not absent
 

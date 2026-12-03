@@ -3,12 +3,13 @@
 # the `# Needs:` lines below, passes the key on stdin and records the pass. Every folder is a temporary one and the
 # keyring is out of reach, so nothing touches the owner's store, keyring or settings. After the reads it makes a deal,
 # a note on it and a contact named "WireCat live test", changes each and deletes each, also when a step fails.
-#   scripts/live.sh < key-file
+#   scripts/live.sh <owner id> < key-file
 # Needs: a HubSpot developer test account, never one that matters
 # Needs: a service key or private app token on it with the read and the write scopes of docs/installation.md
-# Needs: at least one deal in a deal pipeline, with a contact and a company associated
-# Needs: at least one owner (a user of the test account)
+# Needs: the id of one active owner of it, as the first argument (HubSpot: Settings, Users & Teams)
+# Needs: at least one deal in a deal pipeline, owned by that owner or by nobody, with a contact and a company associated
 set -euo pipefail
+owner=${1:?usage: scripts/live.sh <owner id> < key-file}
 root=$(cd -- "$(dirname -- "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -30,7 +31,7 @@ mkdir -p "$HOME"
   const answer = JSON.parse(require("fs").readFileSync(0, "utf8"))
   if (answer.wcat_describe !== 2 || !/^[0-9a-f]{64}$/.test(answer.manifest_sha256)) throw new Error("not format 2")'
 
-"${cli[@]}" live session start --credential-storage file --json >/dev/null
+"${cli[@]}" live session start --owner "$owner" --credential-storage file --json >/dev/null
 trap '"${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
 "${cli[@]}" live session status --check --json >"$work/status.json"
@@ -39,16 +40,21 @@ trap '"${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work
 "${cli[@]}" live deals list --json >"$work/deals.json"
 "${cli[@]}" live people list --json >"$work/people.json"
 "${cli[@]}" live users list --json >"$work/users.json"
+"${cli[@]}" live session status --check --json >"$work/owned.json"
 node -e '
   const fs = require("fs")
   const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"))
-  const [status, pipelines, sync, deals, people, users] = process.argv.slice(1).map(read)
+  const [status, pipelines, sync, deals, people, users, owned] = process.argv.slice(2).map(read)
+  const owner = process.argv[1]
   if (status.item.verified !== true || !/^\d+$/.test(status.item.account)) throw new Error("the key was not verified")
   if (!JSON.stringify(pipelines).includes("stages")) throw new Error("no deal pipeline with stages")
   if (sync.item?.complete === false) throw new Error(`the sync was partial: ${JSON.stringify(sync.item.issues)}`)
+  if (sync.item?.scope?.mode !== "mine" || sync.item.scope.self !== owner) throw new Error("the sync did not keep the named owner")
+  if (owned.item?.owner?.id !== owner) throw new Error("session status did not name the owner")
   for (const [name, list] of Object.entries({ deals, people, users }))
     if (!Array.isArray(list.items) || list.items.length === 0) throw new Error(`no ${name}`)' \
-  "$work/status.json" "$work/pipelines.json" "$work/sync.json" "$work/deals.json" "$work/people.json" "$work/users.json"
+  "$owner" "$work/status.json" "$work/pipelines.json" "$work/sync.json" "$work/deals.json" "$work/people.json" \
+  "$work/users.json" "$work/owned.json"
 "${cli[@]}" live doctor --json >/dev/null
 
 # The write round trip. A run without a terminal refuses `ask`: this profile allows the writes it makes, and each
@@ -119,5 +125,6 @@ node -e '
   "$work/pipelines.json" "$work/deal-read.json"
 
 "${cli[@]}" live session end --json >/dev/null
-echo "live check passed: describe format 2, sign-in, status --check, pipelines, sync, deals, people, users, doctor," \
+echo "live check passed: describe format 2, sign-in with an owner, status --check, pipelines, sync of that owner's" \
+  "deals, deals, people, users, the named owner, doctor," \
   "deal create, update, move, close and delete, note create and delete, contact create, update and delete, sign-out"

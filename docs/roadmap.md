@@ -14,7 +14,7 @@ HubSpot's CRM API is a command of its own. See [start here](index.md).
 
 ## Next
 
-- Sign in as yourself in the browser, so `hubspot` acts with your own HubSpot user's rights and `owner:me` finds your
-  deals. Today the key belongs to the account.
+- Sign in as yourself in the browser, so `hubspot` acts with your own HubSpot user's rights. Today the key belongs to
+  the account, and you name your own HubSpot owner when you sign in.
 
 What changed in each released version is in the [changelog](../CHANGELOG.md).
