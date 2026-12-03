@@ -1006,7 +1006,7 @@ search what the local store holds
 
 ### `hubspot search all`
 
-search the CRM's deals and leads by the words of their title, company, contacts and activities, and the messages, notes, calendar events and meetings other WireCat tools stored — best match first. Use it when you do not know where something was written
+search the CRM's deals and leads by the words of their title, company, contacts, activities and field values, and the messages, notes, calendar events and meetings other WireCat tools stored — best match first. Use it when you do not know where something was written
 
 ```sh
 hubspot search all <query> [options]
@@ -1014,7 +1014,7 @@ hubspot search all <query> [options]
 
 | Argument | | What it is |
 |---|---|---|
-| `query` | required | words and "phrases"; deals and leads match the words of their title, company, contacts and activities. |
+| `query` | required | words and "phrases"; deals and leads match the words of their title, company, contacts, activities and field values. |
 
 | Option | What it does |
 |---|---|
@@ -1026,7 +1026,7 @@ hubspot search all <query> [options]
 | `--quick` | words and word starts only, for typing as you go: no meaning, no typo fixes, nothing written. |
 | `--timezone <zone>` | the IANA timezone for calendar date boundaries. |
 
-**Returns:** hit — kind, ref, provider, account, title, timestamp, excerpt, url, and 22 more; every field: hubspot commands info search all
+**Returns:** hit — kind, ref, provider, account, title, timestamp, excerpt, url, and 23 more; every field: hubspot commands info search all
 
 **Example:** `hubspot work search all Example LLC`, `hubspot work search all website --only crm --json`
 
