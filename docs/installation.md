@@ -30,7 +30,7 @@ once.
 
 ```sh
 npm install -g @wirecat/hubspot-cli
-hubspot work session start
+hubspot work session start --owner <id>
 hubspot work sync
 ```
 
@@ -105,12 +105,19 @@ the computer can read the settings.
 Pick a profile name for the account, such as `work`, and paste the key when asked:
 
 ```sh
-hubspot work session start
+hubspot work session start --owner <id>
 ```
 
-The key is read hidden, or from stdin (`hubspot work session start < key.txt`), never as an argument. `hubspot` asks
-HubSpot which account the key belongs to, and keeps the key with the account's id in the system keyring, or in a file
-only you can read with `--credential-storage file`. A second profile on the same account is refused.
+The key is read hidden, or from stdin (`hubspot work session start --owner <id> < key.txt`), never as an argument.
+`hubspot` asks HubSpot which account the key belongs to, and keeps the key with the account's id in the system
+keyring, or in a file only you can read with `--credential-storage file`. A second profile on the same account is
+refused.
+
+A key belongs to the account, not to a person, so `--owner` names which HubSpot owner is you: the copy keeps your
+deals and their contacts and companies. Without it, `session start` keeps nothing and lists the active owners with
+their ids, names and e-mails. `hubspot work users list` lists them later, and `hubspot work session update --owner <id>`
+changes yours; the next sync then keeps that owner's deals. With `WCHUBSPOT_TOKEN`, name the owner in
+`WCHUBSPOT_OWNER`.
 
 `hubspot work setup` asks the same questions step by step. WireCat Desktop shows the same steps: it draws them from
 one JSON document the CLI prints, `hubspot work setup show --json`, in English, Spanish or Russian.

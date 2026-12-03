@@ -15,5 +15,5 @@
   "failed.title": "La comprobación no ha pasado",
   "failed.body": "La clave no ha pasado la comprobación de hubspot, así que no se ha guardado nada. Revisa la clave y tu conexión e inténtalo de nuevo.",
   "done.title": "Conectado",
-  "done.body": "El perfil está listo. Copia tus negocios con sus contactos y empresas a WireCat y lista los abiertos:"
+  "done.body": "El perfil está listo. Indica cuál de los propietarios de HubSpot eres tú, para que la copia guarde tus negocios con sus contactos y empresas, y luego cópialos a WireCat:"
 }

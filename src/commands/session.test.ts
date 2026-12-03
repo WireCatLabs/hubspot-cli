@@ -19,7 +19,11 @@ describe("session start", () => {
   it("reads the key from stdin, checks it, and keeps it in the keyring with the account", async () => {
     const keyring = memoryKeyring()
     const account = fakeHubspot()
-    const ran = await hubspot(["work", "session", "start", "--json"], { keyring, account, stdin: FAKE_TOKEN })
+    const ran = await hubspot(["work", "session", "start", "--owner", "501", "--json"], {
+      keyring,
+      account,
+      stdin: FAKE_TOKEN,
+    })
     expect(ran.code).toBe(0)
     expect(ran.json().item).toEqual({
       profile: "work",
@@ -29,16 +33,48 @@ describe("session start", () => {
       account: FAKE_ACCOUNT,
       account_info: ACCOUNT_INFO,
       user: null,
+      owner: { id: "501", name: "Alice Example", email: "alice@example.com" },
     })
     expect(ran.out + ran.err).not.toContain(FAKE_TOKEN)
-    expect(account.calls.map((one) => one.url.pathname)).toEqual(["/account-info/2026-03/details"])
+    expect(account.calls.map((one) => one.url.pathname)).toEqual([
+      "/account-info/2026-03/details",
+      "/crm/owners/2026-03",
+    ])
     const saved = keyring.get("hubspot-cli", "token:work")
     expect(saved && decodeSignIn(saved)).toEqual({
       token: FAKE_TOKEN,
       portalId: FAKE_ACCOUNT,
       uiDomain: "app-eu1.hubspot.com",
       timeZone: "Europe/Madrid",
+      ownerId: "501",
     })
+  })
+
+  it("keeps nothing until the person names their own owner, and lists the active ones to choose from", async () => {
+    const keyring = memoryKeyring()
+    const missing = await hubspot(["work", "session", "start", "--json"], { keyring, stdin: FAKE_TOKEN })
+    expect(missing.code).toBe(2)
+    expect(missing.json()).toMatchObject({
+      error: {
+        code: "validation_error",
+        reason: "hubspot.owner-missing",
+        details: {
+          choices: [
+            { id: "501", name: "Alice Example", email: "alice@example.com" },
+            { id: "502", name: "Boris Example", email: "boris@example.com" },
+          ],
+        },
+      },
+    })
+    expect(missing.err).toContain("501 (Alice Example, alice@example.com)")
+    expect(missing.err).not.toContain("503")
+    expect(keyring.get("hubspot-cli", "token:work")).toBeNull()
+    const archived = await hubspot(["work", "session", "start", "--owner", "503", "--json"], {
+      keyring,
+      stdin: FAKE_TOKEN,
+    })
+    expect(archived.json()).toMatchObject({ error: { reason: "hubspot.owner-unknown" } })
+    expect(keyring.get("hubspot-cli", "token:work")).toBeNull()
   })
 
   it("signs in to a file and checks it when the keyring does not answer", async () => {
@@ -53,10 +89,13 @@ describe("session start", () => {
         throw new Error("synthetic: no secret service")
       },
     }
-    const started = await hubspot(["work", "session", "start", "--credential-storage", "file", "--json"], {
-      keyring,
-      stdin: FAKE_TOKEN,
-    })
+    const started = await hubspot(
+      ["work", "session", "start", "--owner", "501", "--credential-storage", "file", "--json"],
+      {
+        keyring,
+        stdin: FAKE_TOKEN,
+      },
+    )
     expect(started.json().item).toMatchObject({ stored_in: "file", verified: true, account: FAKE_ACCOUNT })
     const status = await hubspot(["work", "session", "status", "--check", "--json"], { keyring })
     expect(status.json().item).toMatchObject({ token_from: "file", verified: true, account: FAKE_ACCOUNT })
@@ -87,8 +126,8 @@ describe("session start", () => {
 
   it("refuses a second profile on the same account", async () => {
     const keyring = memoryKeyring()
-    expect((await hubspot(["work", "session", "start"], { keyring, stdin: FAKE_TOKEN })).code).toBe(0)
-    const ran = await hubspot(["other", "session", "start", "--json"], { keyring, stdin: FAKE_TOKEN })
+    expect((await hubspot(["work", "session", "start", "--owner", "501"], { keyring, stdin: FAKE_TOKEN })).code).toBe(0)
+    const ran = await hubspot(["other", "session", "start", "--owner", "502", "--json"], { keyring, stdin: FAKE_TOKEN })
     expect(ran.json()).toMatchObject({
       error: { code: "conflict", reason: "session.duplicate", details: { profile: "work", account: FAKE_ACCOUNT } },
     })
@@ -98,11 +137,14 @@ describe("session start", () => {
   it("keeps the key in a private file when asked", async () => {
     const env = { WCHUBSPOT_CONFIG_DIR: mkdtempSync(join(tmpdir(), "config-")) }
     const keyring = memoryKeyring()
-    const ran = await hubspot(["filed", "session", "start", "--credential-storage", "file", "--json"], {
-      keyring,
-      env,
-      stdin: FAKE_TOKEN,
-    })
+    const ran = await hubspot(
+      ["filed", "session", "start", "--owner", "501", "--credential-storage", "file", "--json"],
+      {
+        keyring,
+        env,
+        stdin: FAKE_TOKEN,
+      },
+    )
     expect(ran.json().item).toMatchObject({ stored_in: "file" })
     expect((await hubspot(["filed", "session", "end", "--json"], { keyring, env })).json().item).toMatchObject({
       ended: ["file"],
@@ -191,7 +233,7 @@ describe("session status, end and list", () => {
 
   it("ends a sign-in on this computer, and lists the profiles with their accounts", async () => {
     const keyring = memoryKeyring()
-    await hubspot(["work", "session", "start"], { keyring, stdin: FAKE_TOKEN })
+    await hubspot(["work", "session", "start", "--owner", "501"], { keyring, stdin: FAKE_TOKEN })
     const listed = await hubspot(["session", "list", "--json"], { keyring })
     expect(listed.json().items).toContainEqual({
       profile: "work",
@@ -203,5 +245,62 @@ describe("session status, end and list", () => {
     const ended = await hubspot(["work", "session", "end", "--json"], { keyring })
     expect(ended.json().item).toMatchObject({ profile: "work", ended: ["keyring"] })
     expect(keyring.get("hubspot-cli", "token:work")).toBeNull()
+  })
+})
+
+describe("session update --owner and the owner session status shows", () => {
+  it("status --check names the owner, and a new one is kept and makes the copy theirs", async () => {
+    const keyring = memoryKeyring()
+    await hubspot(["work", "session", "start", "--owner", "501"], { keyring, stdin: FAKE_TOKEN })
+    const before = await hubspot(["work", "session", "status", "--check", "--json"], { keyring })
+    expect(before.json().item).toMatchObject({
+      owner: { id: "501", name: "Alice Example", email: "alice@example.com" },
+    })
+    const changed = await hubspot(["work", "session", "update", "--owner", "502", "--json"], { keyring })
+    expect(changed.json().item).toEqual({
+      profile: "work",
+      account: FAKE_ACCOUNT,
+      owner: { id: "502", name: "Boris Example", email: "boris@example.com" },
+      state: "saved",
+    })
+    expect(changed.out).not.toContain(FAKE_TOKEN)
+    const saved = keyring.get("hubspot-cli", "token:work")
+    expect(saved && decodeSignIn(saved)).toMatchObject({ token: FAKE_TOKEN, portalId: FAKE_ACCOUNT, ownerId: "502" })
+    const settings = await hubspot(["work", "config", "show", "--json"], { keyring })
+    expect(JSON.stringify(settings.json())).toContain(`crm.hubspot:${FAKE_ACCOUNT}.scope`)
+  })
+
+  it("refuses an owner that is not an active one and keeps the old choice", async () => {
+    const keyring = memoryKeyring()
+    await hubspot(["work", "session", "start", "--owner", "501"], { keyring, stdin: FAKE_TOKEN })
+    const ran = await hubspot(["work", "session", "update", "--owner", "503", "--json"], { keyring })
+    expect(ran.json()).toMatchObject({ error: { reason: "hubspot.owner-unknown" } })
+    expect(ran.err).toContain("502 (Boris Example, boris@example.com)")
+    const saved = keyring.get("hubspot-cli", "token:work")
+    expect(saved && decodeSignIn(saved)).toMatchObject({ ownerId: "501" })
+  })
+
+  it("an entry with no owner says so, and status reads the owner of WCHUBSPOT_TOKEN from WCHUBSPOT_OWNER", async () => {
+    const bare = JSON.stringify({ token: FAKE_TOKEN, portalId: FAKE_ACCOUNT, uiDomain: null })
+    const none = await hubspot(["work", "session", "status", "--check", "--json"], {
+      keyring: memoryKeyring({ "hubspot-cli:token:work": bare }),
+    })
+    expect(none.json().item).toMatchObject({ verified: true, owner: null })
+    const env = { WCHUBSPOT_TOKEN: FAKE_TOKEN, WCHUBSPOT_ACCOUNT: FAKE_ACCOUNT }
+    const named = await hubspot(["work", "session", "status", "--check", "--json"], {
+      keyring: memoryKeyring(),
+      env: { ...env, WCHUBSPOT_OWNER: "502" },
+    })
+    expect(named.json().item).toMatchObject({ owner: { id: "502", name: "Boris Example" } })
+    const update = await hubspot(["work", "session", "update", "--owner", "501", "--json"], {
+      keyring: memoryKeyring(),
+      env,
+    })
+    expect(update.json()).toMatchObject({ error: { reason: "owner.from-environment" } })
+    const malformed = await hubspot(["work", "deals", "list", "--json"], {
+      keyring: memoryKeyring(),
+      env: { ...env, WCHUBSPOT_OWNER: "boris" },
+    })
+    expect(malformed.json()).toMatchObject({ error: { reason: "owner.id-malformed" } })
   })
 })

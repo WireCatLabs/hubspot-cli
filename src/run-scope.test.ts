@@ -41,8 +41,9 @@ describe("each remote command runs inside cli-core's run", () => {
   const cases = runScopeCases({
     definition: definition(),
     commands: {
-      "session start": ["fresh", "session", "start"],
+      "session start": ["fresh", "session", "start", "--owner", "501"],
       "session status": ["work", "session", "status", "--check"],
+      "session update": ["work", "session", "update", "--owner", "502"],
       sync: ["work", "sync"],
       "people list": ["work", "people", "list"],
       "people show": ["work", "people", "show", ids.ana],

@@ -7,7 +7,7 @@ ran it · ⛔ not tested offline, with the reason and where it is checked instea
 Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 [TESTING.md](TESTING.md) for how, and for the states and failures that cut across commands.
 
-**847 ✅ · 64 ⛔ · 0 ❌** — 247 commands, 664 options.
+**850 ✅ · 64 ⛔ · 0 ❌** — 248 commands, 666 options.
 
 | Command | Option | | Note |
 |---|---|---|---|
@@ -15,10 +15,13 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `commands info` |  | ✅ |  |
 | `session start` |  | ✅ |  |
 | `session start` | `--credential-storage` | ✅ |  |
+| `session start` | `--owner` | ✅ |  |
 | `session status` |  | ✅ |  |
 | `session status` | `--check` | ✅ |  |
 | `session end` |  | ✅ |  |
 | `session list` |  | ✅ |  |
+| `session update` |  | ✅ |  |
+| `session update` | `--owner` | ✅ |  |
 | `sync` |  | ✅ |  |
 | `sync` | `--rescan` | ✅ |  |
 | `sync` | `--allow-deletions` | ✅ |  |

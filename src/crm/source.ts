@@ -9,8 +9,8 @@ import {
   type CrmLiveKind,
   type CrmPipeline,
   type CrmRecords,
+  type CrmScope,
   type CrmSource,
-  type CrmUser,
   crmValues,
   crmWindowOf,
   type DealKind,
@@ -20,6 +20,7 @@ import { accountDetails } from "../hubspot/account.js"
 import { type HubSpotTransport, type Query, SERVICE, segment } from "../hubspot/transport.js"
 import { readActivities } from "./activities.js"
 import { associationsOf, withAssociations } from "./associations.js"
+import { chosenOwner, listOwners, OWNERS_SCOPE, ownerChoices } from "./owners.js"
 import {
   nextOf,
   OBJECTS,
@@ -28,29 +29,28 @@ import {
   propertiesOf,
   type Raw,
   resultsOf,
+  scoped,
   toDeal,
   toField,
   toLead,
   toOrganization,
   toPerson,
   toPipeline,
-  toUser,
 } from "./records.js"
 import { type Filter, modifiedSince, nextSpot, SEARCH_PAGE, type Spot, search } from "./search.js"
 
 const { id, text } = crmValues
 
+type ClientKind = "person" | "organization"
+const isClient = (kind: CrmKind): kind is ClientKind => kind === "person" || kind === "organization"
+
 /** The largest page of a list (contacts guide) and of owners (owners guide). */
 const LIST_PAGE = 100
+/** The objects guide: a batch read takes up to 100 ids. */
+const BATCH_READ = 100
 
 /** The pipelines API's object type for each kind with pipelines (pipelines guide). */
 const PIPELINES: Record<DealKind, string> = { deal: "deals", lead: "leads" }
-
-/** A refusal for a missing scope names the scope core's gap shows, the one HubSpot named or the one the API needs. */
-const scoped = (error: unknown, scope: string) =>
-  isCliError(error) && error.code === "permission_error" && typeof error.details.scope !== "string"
-    ? new CliError(error.code, error.message, { ...error.details, scope })
-    : error
 
 const refused = (error: unknown) => isCliError(error) && error.code === "permission_error"
 
@@ -141,6 +141,13 @@ const filtersOf = (kind: CrmLiveKind, conditions: readonly CrmCondition[], defin
 
 export interface HubSpotSourceOptions {
   now?: () => number
+  /** The HubSpot owner the person named as themselves at sign-in: whose deals are theirs. */
+  owner?: string
+  /**
+   * Given to a sync only: the stored scope, its setting's key and the profile. A sync refuses `all`, and refuses with
+   * the account's owners listed when no owner is named; any other command reads with no `self` then.
+   */
+  sync?: { profile: string; asked: () => Promise<{ mode: "mine" | "all"; setting: string }> }
   /** Rows a full list asks per page; a test pages over a small account with a smaller one. */
   page?: number
   /** Rows a search asks per page. */
@@ -150,7 +157,8 @@ export interface HubSpotSourceOptions {
 /**
  * The account's CRM for core's sync: lists in full by `after`, changes by search on the modified time, deletions by a
  * pass over every id, since HubSpot gives a private app no change feed (webhooks need a public app). A service key has
- * no user, so there is no `self()` and the copy is the whole account.
+ * no user: `self()` is the owner the person named at sign-in, and a `mine` round copies only the contacts and companies
+ * that owner holds or that the owner's deals and leads name.
  */
 export type HubSpotCrmSource = CrmSource & {
   /** One record of any kind by its id, with its associations; null when HubSpot has none or this key cannot see it. */
@@ -275,12 +283,17 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
     context?: CrmCallContext,
   ): Promise<CrmChanges<CrmRecords[K]>> => {
     const type = OBJECTS[kind]
-    const since = cursor === null ? null : Date.parse(cursor)
-    if (since !== null && Number.isNaN(since)) return { reset: true }
+    const owners = ownersOf(kind, context?.scope)
+    const [at = "", listedFor = ""] = cursor?.split("#") ?? []
+    const since = cursor === null ? null : Date.parse(at)
+    if (since !== null && (Number.isNaN(since) || listedFor !== owners)) return { reset: true }
     const { after, spot: saved, started } = pageOf(page, now())
     const defined = await synced(kind, caller)
     const properties = propertiesFor(type, defined)
-    const ended = { hasMore: false as const, cursor: new Date(started).toISOString() }
+    const ended = {
+      hasMore: false as const,
+      cursor: `${new Date(started).toISOString()}${owners ? `#${owners}` : ""}`,
+    }
     if (since === null) {
       const query: Query = {
         limit: listPage,
@@ -292,7 +305,12 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
       const body = await caller.get(`/crm/objects/2026-03/${type.path}`, query)
       const rows = await associate(
         type,
-        resultsOf(body).map((raw) => asked(raw, type.associations)),
+        await kept(
+          kind,
+          resultsOf(body).map((raw) => asked(raw, type.associations)),
+          caller,
+          context?.scope,
+        ),
         caller,
         type.linked,
       )
@@ -306,19 +324,169 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
       type.path,
       modifiedSince(type.modified, spot, searchPage, properties),
     )
-    const items = await mapped(kind, await associate(type, rows, caller, everyLink(type)), defined, caller)
-    if (!more) return { items, ...ended }
-    const next = nextSpot(spot, rows, type.modified, searchPage)
+    const next = more ? nextSpot(spot, rows, type.modified, searchPage) : null
     // More than the search cap changed at one moment (a mass import): only a full list reads them all.
-    if (next === null) return { reset: true }
+    if (more && next === null) return { reset: true }
+    const held = await kept(kind, rows, caller, context?.scope)
+    const fresh = saved ? [] : await newlyNamed(kind, held, spot.from, properties, caller, context?.scope)
+    const items = await mapped(
+      kind,
+      await associate(type, [...held, ...fresh], caller, everyLink(type)),
+      defined,
+      caller,
+    )
+    if (!next) return { items, ...ended }
     return { items, hasMore: true, nextCursor: `s${next.from}.${next.offset}@${started}` }
   }
 
   const known = async (kind: CrmLiveKind, caller: HubSpotTransport) => fields(kind, caller)
 
+  /**
+   * Ids of the deals or leads these owners hold, and of those nobody holds, which cli-core keeps under `mine` too. By
+   * keyset on the id, so no search cap stops a large book.
+   */
+  const heldBy = async (kind: DealKind, filters: readonly Filter[], caller: HubSpotTransport) => {
+    const found: string[] = []
+    let last = "0"
+    for (;;) {
+      const { rows, more } = await search(caller.post, OBJECTS[kind].path, {
+        filters: [...filters, { propertyName: "hs_object_id", operator: "GT", value: last }],
+        sort: { propertyName: "hs_object_id", direction: "ASCENDING" },
+        properties: ["hs_object_id"],
+        limit: searchPage,
+        offset: 0,
+      })
+      const page = rows.flatMap((raw) => id(raw.id) ?? [])
+      for (const one of page) found.push(one)
+      const next = page.at(-1)
+      if (!more || next === undefined) return found
+      last = next
+    }
+  }
+
+  /**
+   * The contacts and companies the chosen owners' deals and leads name, read once per source: a sync's rounds of
+   * contacts and companies share it. Leads refused for a missing Sales Hub are no leads here, as in their own round.
+   */
+  const clientsNamed = async (
+    owners: readonly string[],
+    since: number | null,
+    caller: HubSpotTransport,
+    wanted: readonly ClientKind[] = ["person", "organization"],
+  ) => {
+    const clients: Record<ClientKind, Set<string>> = { person: new Set(), organization: new Set() }
+    const owned: Filter[] = [
+      { propertyName: "hubspot_owner_id", operator: "IN", values: [...owners] },
+      { propertyName: "hubspot_owner_id", operator: "NOT_HAS_PROPERTY" },
+    ]
+    for (const kind of ["deal", "lead"] as const) {
+      const changed: Filter[] =
+        since === null ? [] : [{ propertyName: OBJECTS[kind].modified, operator: "GTE", value: String(since) }]
+      let ids: string[] = []
+      try {
+        for (const filter of owned) ids = ids.concat(await heldBy(kind, [filter, ...changed], caller))
+      } catch (error) {
+        if (kind !== "lead" || !refused(error)) throw scoped(error, OBJECTS[kind].scope)
+      }
+      for (let at = 0; at < ids.length; at += searchPage) {
+        const batch = ids.slice(at, at + searchPage)
+        for (const client of wanted) {
+          const linked = await associationsOf(caller.post, OBJECTS[kind].name, OBJECTS[client].name, batch)
+          for (const list of linked.values()) for (const one of list) clients[client].add(one.id)
+        }
+      }
+    }
+    return clients
+  }
+
+  const named = new Map<string, Promise<Record<ClientKind, Set<string>>>>()
+  const clientsOf = (owners: readonly string[], caller: HubSpotTransport) => {
+    const key = [...owners].sort().join(",")
+    let found = named.get(key)
+    if (!found) {
+      found = clientsNamed(owners, null, caller)
+      found.catch(() => named.delete(key))
+      named.set(key, found)
+    }
+    return found
+  }
+
+  const chosen = (scope: Extract<CrmScope, { mode: "mine" }>) => (scope.also.length ? scope.also : [scope.self])
+
+  /**
+   * The owners a contact or company round was read for, kept in its cursor: cli-core re-reads only deals and leads in
+   * full when the scope changes, so a round under other owners starts over to read the new owner's clients.
+   */
+  const ownersOf = (kind: CrmKind, scope: CrmScope | undefined) =>
+    scope?.mode === "mine" && isClient(kind) ? [...chosen(scope)].sort().join(",") : ""
+
+  /** Under `mine`, a contact or company stays only when a chosen owner holds it or one of their deals names it. */
+  const kept = async (kind: CrmKind, rows: Raw[], caller: HubSpotTransport, scope: CrmScope | undefined) => {
+    if (scope?.mode !== "mine" || !isClient(kind) || !rows.length) return rows
+    const owners = chosen(scope)
+    const linked = (await clientsOf(owners, caller))[kind]
+    return rows.filter((raw) => {
+      const owner = id(propertiesOf(raw).hubspot_owner_id)
+      return (owner !== null && owners.includes(owner)) || linked.has(id(raw.id) ?? "")
+    })
+  }
+
+  /**
+   * A change round reads the contacts and companies that changed; one an owner's deal or lead came to name since (a
+   * deal reassigned to them, a new deal on an old contact) changed nothing itself, so it is read here by id.
+   */
+  const newlyNamed = async (
+    kind: CrmKind,
+    rows: readonly Raw[],
+    from: number,
+    properties: readonly string[],
+    caller: HubSpotTransport,
+    scope: CrmScope | undefined,
+  ) => {
+    if (scope?.mode !== "mine" || !isClient(kind)) return []
+    const read = new Set(rows.flatMap((raw) => id(raw.id) ?? []))
+    const ids = [...(await clientsNamed(chosen(scope), from, caller, [kind]))[kind]].filter((one) => !read.has(one))
+    let found: Raw[] = []
+    for (let at = 0; at < ids.length; at += BATCH_READ) {
+      const body = await caller.post(`/crm/objects/2026-03/${OBJECTS[kind].path}/batch/read`, {
+        properties: [...properties],
+        propertiesWithHistory: [],
+        inputs: ids.slice(at, at + BATCH_READ).map((one) => ({ id: one })),
+      })
+      found = found.concat(resultsOf(body))
+    }
+    return found
+  }
+
+  const { owner, sync } = options
+  /**
+   * As b24 and amo (the owner's ruling 2026-11-10): a sync never copies the whole account, and keeps the named owner's
+   * deals. Any other command reads with the owner when one is named, and with none otherwise.
+   */
+  const self = sync
+    ? async () => {
+        const { mode, setting } = await sync.asked()
+        if (mode !== "mine")
+          throw new CliError(
+            "configuration_error",
+            `${setting} is all, and hubspot never copies the whole CRM: "config set ${setting} mine" copies the ` +
+              "deals and leads of the owner you named, or of the users you choose in unassigned, and their contacts " +
+              'and companies. Find any other client with "people list" or "organizations list"',
+            { setting, reason: "hubspot.scope-all-refused" },
+          )
+        return chosenOwner(await ownerChoices(hub()), owner, sync.profile).id
+      }
+    : owner
+      ? () => owner
+      : undefined
+
   return {
     provider: "hubspot",
     traits: { kinds: ["organization", "person", "deal", "lead"], removedInChanges: false },
+    ...(self ? { self } : {}),
+    // A key reads the whole account whoever named themselves its owner, as `api` and the live reads show: the copy,
+    // already only theirs and nobody's, is read whole offline, and no daily limit on other contacts would protect any.
+    isAdmin: async () => true,
     async pipelines(kind, context) {
       try {
         const body = await metered(context).get(`/crm/pipelines/2026-03/${PIPELINES[kind]}`)
@@ -385,23 +553,12 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
     // Active owners, then the deactivated ones, which `archived=true` lists alone (owners guide).
     async users(context) {
       const caller = metered(context)
-      const users: CrmUser[] = []
-      for (const archived of [false, true]) {
-        let after: string | null = null
-        do {
-          const body: unknown = await caller
-            .get("/crm/owners/2026-03", { limit: LIST_PAGE, archived, ...(after ? { after } : {}) })
-            .catch((error: unknown) => {
-              throw scoped(error, "crm.objects.owners.read")
-            })
-          for (const raw of resultsOf(body)) {
-            const user = toUser(raw)
-            if (user) users.push(user)
-          }
-          after = nextOf(body)
-        } while (after)
+      try {
+        const users = [...(await listOwners(caller, false)), ...(await listOwners(caller, true))]
+        return [...new Map(users.map((user) => [user.externalId, user])).values()]
+      } catch (error) {
+        throw scoped(error, OWNERS_SCOPE)
       }
-      return [...new Map(users.map((user) => [user.externalId, user])).values()]
     },
     async list(kind, query, context) {
       const caller = metered(context)

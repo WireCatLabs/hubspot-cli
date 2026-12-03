@@ -64,5 +64,7 @@ Never paste a key, a password or private content into a support request.
 | "run `hubspot work sync` once with `WCHUBSPOT_TOKEN` first" (`account.unchecked`) | A command that reads only the local copy with `WCHUBSPOT_TOKEN` needs a checked one first. Run `hubspot work sync`, with your profile in place of `work`. |
 | "already signs in to HubSpot account" (`session.duplicate`) | Another profile reads that account. Use that profile, or end its session first. |
 | "spent its daily API allowance" (`hubspot.daily-limit`) | Every app on the account shares one daily allowance. It comes back at midnight in the account's time zone, and the error says in how many hours. `api` with `WCHUBSPOT_TOKEN` does not know the time zone: its error says to try again after a time in UTC, the earliest the allowance can be back. |
-| `owner:me` finds nothing | A key names no user. Take the owner's id from `hubspot work users list` and filter by it, such as `owner:51234567`. |
+| "name your HubSpot owner" (`hubspot.owner-missing`) | A key names no user, so `sync` needs to know which HubSpot owner is you. The error lists the active owners; run `hubspot work session update --owner <id>` with yours. |
+| "is not an active owner" (`hubspot.owner-unknown`) | The id is not an active owner of the account. Take one the error lists, or an active one from `hubspot work users list`. |
+| "never copies the whole CRM" (`hubspot.scope-all-refused`) | The scope was set to `all`. Run `hubspot work config set crm.hubspot:<account>.scope mine`; your deals and their clients are copied, and `people list` reads anyone else live. |
 | A write is refused | The profile's permissions or `WCHUBSPOT_READ_ONLY` stop it, as [permissions](permissions.md) shows. |

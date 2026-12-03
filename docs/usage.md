@@ -33,9 +33,11 @@ command without one stops with exit code 2 and lists the profiles on this comput
 
 ## The first sync
 
-`sync` copies the pipelines, the deals, and the contacts and companies on them into the local store. A HubSpot key
-belongs to the account, not to a person, so the copy is the whole account's. Commands such as `deals list` then read
-that copy offline:
+`sync` copies the pipelines, your deals and leads, the ones nobody owns, and the contacts and companies you own or
+that those deals name into the local store. A HubSpot key belongs to the account, not to a person, so you name your
+own HubSpot owner when you sign in (`session start --owner <id>`); `hubspot work users list` lists the owners and
+`hubspot work session update --owner <id>` changes yours. A colleague's deals stay in HubSpot. Commands such as `deals list` then
+read that copy offline:
 
 ```sh
 hubspot work sync
@@ -58,8 +60,8 @@ hubspot work pipelines list
 ```
 
 `deals list` takes field:value terms, such as `status:open` or `stage:"Contract sent"`, and `--format csv` for a
-spreadsheet. The key names no user, so `owner:me` names nobody. Take the owner's id from `hubspot work users list`
-and filter by it, such as `owner:51234567`. `deals show` gives one deal with its stage, amount and the people on it.
+spreadsheet. `owner:me` is the owner you named; another owner's id comes from `hubspot work users list`, such as
+`owner:51234567`. `deals show` gives one deal with its stage, amount and the people on it.
 
 Leads are read the same way with `leads list` on Sales Hub Professional or Enterprise.
 

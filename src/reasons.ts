@@ -21,6 +21,15 @@ const OWN: [reason: string, code: string, message: string][] = [
   ["hubspot.rate-limit", "rate_limited", "HubSpot asked to slow down for a few seconds"],
   ["hubspot.too-many-filters", "validation_error", "a HubSpot search takes at most 6 conditions together"],
   ["hubspot.search-cap", "validation_error", "a HubSpot search reaches only its first 10,000 results"],
+  ["hubspot.owner-missing", "validation_error", "name your own HubSpot owner: a key has no user of its own"],
+  ["hubspot.owner-unknown", "validation_error", "the id named is not an active owner of the HubSpot account"],
+  ["owner.id-malformed", "configuration_error", "WCHUBSPOT_OWNER must be a HubSpot owner's id, digits only"],
+  [
+    "owner.from-environment",
+    "configuration_error",
+    "a WCHUBSPOT_TOKEN run takes its HubSpot owner from WCHUBSPOT_OWNER, not session update",
+  ],
+  ["hubspot.scope-all-refused", "configuration_error", "hubspot never copies the whole CRM: set the scope to mine"],
 ]
 
 export const REASONS = defineReasons(
@@ -33,4 +42,4 @@ export const REASONS = defineReasons(
 )
 
 /** Detail keys hubspot's errors carry beyond cli-core's own. */
-export const DETAILS = ["account", "profile", "profiles", "status", "scope"]
+export const DETAILS = ["account", "profile", "profiles", "status", "scope", "choices"]

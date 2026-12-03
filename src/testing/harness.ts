@@ -6,7 +6,14 @@ import { run } from "../program.js"
 import { FAKE_PORTAL, FAKE_TOKEN, seededHubspot } from "./fake-hubspot.js"
 
 export const FAKE_ACCOUNT = String(FAKE_PORTAL)
-export const FAKE_SIGN_IN = encodeSignIn({ token: FAKE_TOKEN, portalId: FAKE_ACCOUNT, uiDomain: "app-eu1.hubspot.com" })
+/** The fake's active owner Alice, as the person signing in named themselves. */
+export const FAKE_OWNER = "501"
+export const FAKE_SIGN_IN = encodeSignIn({
+  token: FAKE_TOKEN,
+  portalId: FAKE_ACCOUNT,
+  uiDomain: "app-eu1.hubspot.com",
+  ownerId: FAKE_OWNER,
+})
 
 /** A keyring where profile `work` is already signed in to the fake account; never the real one (WC-TEST-2). */
 export const signedIn = (): KeyringStore => memoryKeyring({ "hubspot-cli:token:work": FAKE_SIGN_IN })

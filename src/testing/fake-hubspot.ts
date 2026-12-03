@@ -454,6 +454,15 @@ export const fakeHubspot = (options: FakeHubspotOptions = {}) => {
     answers[idOf(`${type}-list`)] = gate([type], list(type))
     answers[idOf(`${type}-get`)] = gate([type], get(type))
     answers[idOf(`${type}-search`)] = gate([type], search(type))
+    answers[idOf(`${type}-batch-read`)] = gate([type], (call) => {
+      const { inputs, properties } = call.body as { inputs: { id: string }[]; properties: string[] }
+      if (inputs.length > 100) return error(400, "VALIDATION_ERROR")
+      const asked = { ...call, query: { properties: properties.join(",") } }
+      const found = inputs.flatMap(({ id }) => rows.get(type)?.get(id) ?? [])
+      const at = new Date(now()).toISOString()
+      const results = found.map((row) => shown(row, asked, type, false))
+      return { body: { status: "COMPLETE", startedAt: at, completedAt: at, results } }
+    })
   }
   const unknownProperty = (type: FakeType, properties: Record<string, string>) =>
     Object.keys(properties).some(

@@ -2,8 +2,9 @@
 
 ## Signing in
 
-Only the owner signs in, in their own terminal: `hubspot work session start` reads a service key or a private app
-token hidden or from stdin. Never ask for the key, and never pass it as an argument or put it in a file for them.
+Only the owner signs in, in their own terminal: `hubspot work session start --owner <id>` reads a service key or a
+private app token hidden or from stdin, and `--owner` names which HubSpot owner is them. Never pick an owner for
+them. Never ask for the key, and never pass it as an argument or put it in a file for them.
 `hubspot work session status --check --json` says which account (`account`, the portal id) the profile reads. A second
 profile on the same account is refused (`session.duplicate`).
 
