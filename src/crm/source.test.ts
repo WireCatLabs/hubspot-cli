@@ -98,8 +98,11 @@ it("hands core every phone and address of a contact, its primary company first, 
   })
   expect(people.items.find((one) => one.externalId === ids.cy)?.organizations).toEqual([])
   const companies = await full<CrmOrganization>((page) => over(hub).changes("organization", null, page))
-  expect(companies.items.find((one) => one.externalId === ids.beta)?.url).toBe("https://two.example.org")
-  expect(companies.items.find((one) => one.externalId === ids.acme)?.url).toBe("https://example.com")
+  expect(companies.items.find((one) => one.externalId === ids.beta)).toMatchObject({
+    website: "https://two.example.org",
+  })
+  expect(companies.items.find((one) => one.externalId === ids.acme)).toMatchObject({ website: "https://example.com" })
+  expect(companies.items.every((one) => one.url === undefined)).toBe(true)
 })
 
 it("reads changes by search from the last cursor less ten minutes, oldest first, with associations read apart", async () => {

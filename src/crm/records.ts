@@ -239,7 +239,7 @@ export const toOrganization = (raw: Raw, defined: readonly CrmField[] = []): Crm
   return {
     externalId: id(raw.id) ?? "",
     name: text(properties.name) ?? text(properties.domain) ?? "",
-    url: siteOf(properties),
+    website: siteOf(properties),
     phones,
     assignee: id(properties.hubspot_owner_id),
     ...timesOf(raw, OBJECTS.organization),
