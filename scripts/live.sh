@@ -6,7 +6,8 @@
 #   scripts/live.sh <owner id> < key-file
 # Needs: a HubSpot developer test account, never one that matters
 # Needs: a service key or private app token on it with the read and the write scopes of docs/installation.md
-# Needs: the id of one active owner of it, as the first argument (HubSpot: Settings, Users & Teams)
+# Needs: the id of one active owner of it, as the first argument: `bin/live dev1 88561110` for the test account `dev1`
+# (a wrong id, such as 0, stops at the sign-in and lists the account's owners)
 # Needs: at least one deal in a deal pipeline, owned by that owner or by nobody, with a contact and a company associated
 set -euo pipefail
 owner=${1:?usage: scripts/live.sh <owner id> < key-file}
