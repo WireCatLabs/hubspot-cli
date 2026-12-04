@@ -316,6 +316,18 @@ describe("note and task writes", () => {
     expect(closed.item).toMatchObject({ activity: { kind: "task", done: true } })
   })
 
+  it("a note's text read from stdin with --text-file - reaches HubSpot", async () => {
+    const { hub, ids } = await synced()
+    const deal = await refOf(hub, ids.kitchen)
+    const ran = await hubspot(
+      ["work", "activities", "create", "comment", "--subject", deal, "--text-file", "-", "--json"],
+      { account: hub, stdin: "Summary of the call\nnext step: send the offer" },
+    )
+    expect(ran.code, ran.err).toBe(0)
+    const noteId = (ran.json().item as { activity: { external_id: string } }).activity.external_id.replace("notes:", "")
+    expect(hub.row("notes", noteId)?.properties.hs_note_body).toBe("Summary of the call<br>next step: send the offer")
+  })
+
   it("a task for another owner is refused until crm.assign-others allows it", async () => {
     const { hub, ids } = await synced()
     const deal = await refOf(hub, ids.kitchen)
