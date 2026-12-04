@@ -49,6 +49,9 @@ Notable changes to `@wirecat/hubspot-cli`. One section per version, newest first
   what their notes and calls mean. It names `close_date`, not `closed_date`, as a deal's close date.
   `references/reading.md` points to `skill show api` for the raw API, not to one group file, so it keeps working when
   a large group is split into parts.
+- **hubspot moves to cli-core 3.12.0 and cli-base 3.2.5.** A sync run by WireCat Desktop prints its progress, and the
+  local store moves to version 89, which adds notifications. Every WireCat tool moves to this version together: a
+  tool on an older cli-core cannot read a store a newer one has moved.
 
 ## 0.11.2 — 30.11.2026
 
