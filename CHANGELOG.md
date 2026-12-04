@@ -2,6 +2,14 @@
 
 Notable changes to `@wirecat/hubspot-cli`. One section per version, newest first.
 
+## 0.12.1 — 04.12.2026
+
+### Fixed
+
+- **A HubSpot company's website now joins it to the same company from mail and other tools.** `sync` gives the
+  company's website as its website, not as its CRM page, and hubspot moves to cli-core 3.12.4, which merges
+  companies that share a website domain at the end of a sync.
+
 ## 0.12.0 — 03.12.2026
 
 ### Added
