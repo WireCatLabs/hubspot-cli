@@ -248,13 +248,16 @@ const ownState = () => ({ WCHUBSPOT_STATE_DIR: mkdtempSync(join(tmpdir(), "api-s
 
 it("a daily limit ends the request at once, and the next command on the account refuses before it sends", async () => {
   const env = ownState()
+  // Without the account's zone the hold ends at the next midnight in any zone, a quarter hour away at most: near one,
+  // the second run started on the real clock found the hold already over.
+  const start = Date.UTC(2026, 0, 15, 10, 5)
   const { hub } = seededHubspot()
   hub.throttle("DAILY")
-  const daily = await hubspot(["work", "api", "deals-list", "--json"], { account: hub, env })
+  const daily = await hubspot(["work", "api", "deals-list", "--json"], { account: hub, env, start })
   expect(daily.json()).toMatchObject({ error: { code: "rate_limited", reason: "hubspot.daily-limit" } })
   expect(hub.calls).toHaveLength(1)
   expect(daily.err).not.toContain(FAKE_TOKEN)
-  const next = await hubspot(["work", "api", "deals-list", "--json"], { account: hub, env })
+  const next = await hubspot(["work", "api", "deals-list", "--json"], { account: hub, env, start })
   expect(next.json()).toMatchObject({ error: { code: "rate_limited" } })
   expect(hub.calls).toHaveLength(1)
 })
