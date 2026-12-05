@@ -35,6 +35,7 @@ export const hubspot = async (
     stdin,
     env,
     answer,
+    start = Date.now(),
   }: {
     account?: { fetch: typeof fetch }
     keyring?: KeyringStore
@@ -42,11 +43,13 @@ export const hubspot = async (
     env?: NodeJS.ProcessEnv
     /** The owner's answer to a question; cli-core never asks under --json, so a test of `ask` leaves it out. */
     answer?: (question: string) => Promise<string | null> | string | null
+    /** The run's clock at its start, for a test whose outcome depends on the time of day. */
+    start?: number
   } = {},
 ): Promise<Ran> => {
   const out: string[] = []
   const err: string[] = []
-  let clock = Date.now()
+  let clock = start
   const options: RunOptions & HubspotEnvironment = {
     streams: { data: (text) => out.push(text), diagnostic: (text) => err.push(text) },
     tty: false,
