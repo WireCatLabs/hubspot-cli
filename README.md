@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@wirecat/hubspot-cli"><img src="https://img.shields.io/npm/v/@wirecat/hubspot-cli" alt="npm"></a>
-  <a href="https://github.com/WireCatLabs/hubspot-cli/actions/workflows/ci.yml"><img src="https://github.com/WireCatLabs/hubspot-cli/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/WireCatLabs/hubspot-cli/actions/workflows/main.yml"><img src="https://github.com/WireCatLabs/hubspot-cli/actions/workflows/main.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/WireCatLabs/hubspot-cli/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache 2.0"></a>
 </p>
 
