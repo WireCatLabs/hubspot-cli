@@ -42,8 +42,9 @@ key for the account, which a super admin makes once in HubSpot's settings.
   companies, not a colleague's. `owner:me` is the owner you named.
 - **Make a service key, not a private app.** HubSpot stopped new private apps on 26 October 2026. The token of a
   private app you already have still works. [Install](installation.md#make-a-key) shows where to click.
-- **The key's scopes decide what can change.** Without the write scopes the key only reads, whatever the settings in
-  `hubspot` say. A scope you left out fails only the commands that need it, and the error names it.
+- **Give the key read and write scopes.** `hubspot config set writes off` keeps it read only. A key without the
+  write scopes only reads too, whatever the settings in `hubspot` say. A scope you left out fails only the commands
+  that need it, and the error names it.
 - **`work` is a name you choose.** It names one HubSpot account, and it is the first word of every command. No command
   picks an account for you.
 - **Over MCP, "ask" goes ahead.** MCP is the way apps such as Claude Desktop call a tool, and nobody sits at a terminal

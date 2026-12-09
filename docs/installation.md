@@ -6,7 +6,7 @@ or the token of a private app you already have. Making the key, installing `hubs
 minutes.
 
 When you finish, the agent on this computer reads a copy of your deals, contacts and companies, even without the
-internet, and changes deals only if you give the key the write scopes.
+internet, and changes deals when you ask.
 
 You can do it all in [WireCat Desktop](https://wirecat.dev/en/docs/desktop), an app that installs the tools for you, or in a terminal
 with npm. Either way a super admin, or a user with HubSpot's **Developer tools access** permission, makes the key
@@ -43,7 +43,7 @@ hubspot work sync
 1. Open **Development**, then **Keys → Service keys** in the left menu. Some accounts show it under **Settings →
    Integrations → Service keys** instead.
 2. Click **Create service key** and name it *WireCat*.
-3. Click **Add new scope**, tick each scope in [the read scopes](#read-scopes), and click **Update**. A key gets only the scopes its
+3. Click **Add new scope**, tick each scope in [the scopes](#scopes), and click **Update**. A key gets only the scopes its
    maker has.
 4. Click **Create** and confirm.
 5. Click the key's name, then **Show** and **Copy**. The key starts with `pat-`.
@@ -52,11 +52,11 @@ HubSpot stopped new private apps on 26 October 2026
 ([HubSpot's notice](https://developers.hubspot.com/changelog/legacy-private-app-creation-sunset)). An existing private
 app's access token still works: give the app the same scopes and copy the token from its **Auth** tab.
 
-<a id="read-scopes" />
+<a id="scopes" />
 
-Give it these read scopes ([HubSpot's list of scopes](https://developers.hubspot.com/docs/apps/legacy-apps/authentication/scopes)):
+Give it these read and write scopes ([HubSpot's list of scopes](https://developers.hubspot.com/docs/apps/legacy-apps/authentication/scopes)):
 
-| Scope | What it reads |
+| Scope | What it gives |
 | --- | --- |
 | `crm.objects.contacts.read`, `crm.objects.companies.read`, `crm.objects.deals.read` | contacts, companies and deals |
 | `crm.objects.owners.read` | the owners deals are assigned to |
@@ -64,16 +64,13 @@ Give it these read scopes ([HubSpot's list of scopes](https://developers.hubspot
 | `sales-email-read` | logged e-mails. Notes, calls, meetings and tasks need no scope of their own: the contacts scope reads them |
 | `crm.objects.leads.read` | leads, on Sales Hub Professional or Enterprise only |
 | `tickets` | tickets, through `api` only |
-
-Writes are optional. Add these scopes only if `hubspot` may change records. Without them the key only reads:
-
-| Scope | What it changes |
-| --- | --- |
-| `crm.objects.deals.write` | deals: create, update, move, close and delete |
-| `crm.objects.contacts.write` | contacts. Notes, calls, meetings and tasks written through `api` may ask for their own scope: the error names it |
-| `crm.objects.companies.write` | companies |
+| `crm.objects.deals.write` | changes to deals: create, update, move, close and delete |
+| `crm.objects.contacts.write` | changes to contacts. Notes, calls, meetings and tasks written through `api` may ask for their own scope: the error names it |
+| `crm.objects.companies.write` | changes to companies |
 
 A scope you leave out fails only the commands that need it, with the scope named in the error.
+
+To keep `hubspot` read only, run `hubspot config set writes off`, or leave the three `.write` scopes out of the key.
 
 ## In WireCat Desktop
 
