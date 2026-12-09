@@ -26,8 +26,8 @@
   Codex or any app that speaks MCP.
 - **The morning starts with what changed.** `changes list` shows what each sync saw change, and a schedule sends it to
   you.
-- **Writes when you want them.** Create and update deals, contacts and companies, move a deal or close it. The key
-  stays read only until you give it the write scopes, and a delete asks first in a terminal. Over MCP it runs without
+- **Writes when you want them.** Create and update deals, contacts and companies, move a deal or close it.
+  `hubspot config set writes off` keeps it read only, and a delete asks first in a terminal. Over MCP it runs without
   asking.
 
 ```text
@@ -86,16 +86,16 @@ Agent:  (runs hubspot work changes list "at>=1d")
 ## Quick start
 
 A super admin of the HubSpot account makes one key first: a **service key** (Development → Keys → Service keys) or
-the access token of a legacy **private app**. Give it these read scopes:
+the access token of a legacy **private app**. Give it these read and write scopes:
 
 ```text
 crm.objects.contacts.read     crm.objects.companies.read    crm.objects.deals.read
 crm.objects.owners.read       crm.schemas.contacts.read     crm.schemas.companies.read
 crm.schemas.deals.read        sales-email-read
+crm.objects.contacts.write    crm.objects.companies.write   crm.objects.deals.write
 ```
 
-To let `hubspot` change records too, add `crm.objects.contacts.write`, `crm.objects.companies.write` and
-`crm.objects.deals.write`. Leave them out and the key only reads.
+To keep `hubspot` read only, run `hubspot config set writes off`, or leave the three `.write` scopes out of the key.
 
 Add `crm.objects.leads.read` on Sales Hub Professional or Enterprise to read leads, and `tickets` to read tickets
 through `api`. A scope you leave out fails only the commands that need it.

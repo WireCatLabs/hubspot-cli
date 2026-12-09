@@ -50,7 +50,10 @@ const check: SetupCheck = async ({ command, secrets }) => {
   return { ...who, keep: { account: who.account } }
 }
 
-/** Read scopes only (HubSpot's "Scopes" page); a scope left out fails the commands that need it, nothing else. */
+/**
+ * Read and write scopes (HubSpot's "Scopes" page): WireCat tools write by default and the writes switch turns that
+ * off. A scope left out fails the commands that need it, nothing else.
+ */
 const SCOPES = [
   "crm.objects.contacts.read",
   "crm.objects.companies.read",
@@ -60,6 +63,9 @@ const SCOPES = [
   "crm.schemas.companies.read",
   "crm.schemas.deals.read",
   "sales-email-read",
+  "crm.objects.contacts.write",
+  "crm.objects.companies.write",
+  "crm.objects.deals.write",
 ].join("\n")
 
 export const hubspotSetup = defineSetup({

@@ -30,8 +30,8 @@ export const DESKTOP: ManifestIdentity = {
   syncs: "your deals, contacts and companies",
   mcpPort: 8758,
   signIn: {
-    gives: "Lets your agent read the account's CRM, and change it if you give the key the write scopes.",
-    asks: "A service key or a legacy private app's access token from your HubSpot account, with read scopes, and write scopes if you want changes.",
+    gives: "Lets your agent read and change the account's CRM. Turn writes off to keep it read only.",
+    asks: "A service key or a legacy private app's access token from your HubSpot account, with read and write scopes.",
     methods: [
       {
         id: "token",
