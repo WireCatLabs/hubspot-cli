@@ -36,11 +36,8 @@ command without one stops with exit code 2 and lists the profiles on this comput
 `sync` copies the pipelines, your deals and leads, the ones nobody owns, and the contacts and companies you own or
 that those deals name into the local store. A HubSpot key belongs to the account, not to a person, so you name your
 own HubSpot owner when you sign in (`session start --owner <id>`); `hubspot work users list` lists the owners and
-`hubspot work session update --owner <id>` changes yours. A colleague's deals stay in HubSpot. The sync links the owner
-you named to you in WireCat, so the clients of your own deals count as your contacts, not as strangers. An owner that
-WireCat already joined to someone under another name is not linked: the link waits for you to confirm it.
-`hubspot work config set crm.hubspot:12345678.owner-link off` turns the link off; only you set it, and a link made
-before stays until you undo it. Commands such as `deals list` then read that copy offline:
+`hubspot work session update --owner <id>` changes yours. A colleague's deals stay in HubSpot. Commands such as
+`deals list` then read that copy offline:
 
 ```sh
 hubspot work sync
@@ -53,6 +50,11 @@ timer:
 ```sh
 hubspot work schedule command crm --every 1h -- sync
 ```
+
+The sync links the owner you named to you in WireCat, so the clients of your own deals count as your contacts, not as
+strangers. An owner that WireCat already joined to someone under another name is not linked, only proposed as you.
+`hubspot work config set crm.hubspot:12345678.owner-link off` turns the link off. Only you set it. Turning it off keeps
+a link made before, and an owner you separated from yourself is never linked again.
 
 ## Read your deals
 
