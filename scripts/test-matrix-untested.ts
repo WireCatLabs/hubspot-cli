@@ -68,6 +68,12 @@ export const UNTESTED: { command: string; option?: string; reason: string }[] = 
     ["store recover"],
     ["store recover run"],
   ].map(([command, option]) => ({ command: command ?? "", ...(option ? { option } : {}), reason: SHARED_STORE })),
+  ...[undefined, "--dry-run", "--keep-copy"].map((option) => ({
+    command: "store compact",
+    ...(option ? { option } : {}),
+    reason:
+      "cli-core's addStoreMaintenanceCommands; its src/cli/messenger/store-compact tests drive it on a messenger's store",
+  })),
   {
     command: "",
     option: "--help-all",

@@ -7,7 +7,7 @@ ran it · ⛔ not tested offline, with the reason and where it is checked instea
 Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 [TESTING.md](TESTING.md) for how, and for the states and failures that cut across commands.
 
-**852 ✅ · 64 ⛔ · 0 ❌** — 248 commands, 668 options.
+**852 ✅ · 67 ⛔ · 0 ❌** — 249 commands, 670 options.
 
 | Command | Option | | Note |
 |---|---|---|---|
@@ -37,6 +37,9 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `store rebuild` |  | ⛔ | cli-core's addStoreMaintenanceCommands, mounted by addCrmCommands; its store and src/crm/cli/store-file tests drive them on a CRM program |
 | `store backup` |  | ⛔ | cli-core's addStoreMaintenanceCommands, mounted by addCrmCommands; its store and src/crm/cli/store-file tests drive them on a CRM program |
 | `store backup` | `--encrypt` | ⛔ | cli-core's addStoreMaintenanceCommands, mounted by addCrmCommands; its store and src/crm/cli/store-file tests drive them on a CRM program |
+| `store compact` |  | ⛔ | cli-core's addStoreMaintenanceCommands; its src/cli/messenger/store-compact tests drive it on a messenger's store |
+| `store compact` | `--dry-run` | ⛔ | cli-core's addStoreMaintenanceCommands; its src/cli/messenger/store-compact tests drive it on a messenger's store |
+| `store compact` | `--keep-copy` | ⛔ | cli-core's addStoreMaintenanceCommands; its src/cli/messenger/store-compact tests drive it on a messenger's store |
 | `store restore` |  | ⛔ | cli-core's addStoreMaintenanceCommands, mounted by addCrmCommands; its store and src/crm/cli/store-file tests drive them on a CRM program |
 | `store decrypt` |  | ⛔ | cli-core's addStoreMaintenanceCommands, mounted by addCrmCommands; its store and src/crm/cli/store-file tests drive them on a CRM program |
 | `store decrypt` | `--output` | ⛔ | cli-core's addStoreMaintenanceCommands, mounted by addCrmCommands; its store and src/crm/cli/store-file tests drive them on a CRM program |
