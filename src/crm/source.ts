@@ -530,7 +530,8 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
     },
     // Any other refusal fails the pass rather than answer no ids, which would mark every stored row deleted
     // (WC-DATA-7). Leads are the exception: an account without Sales Hub Pro never has any, and core holds back a pass
-    // that would delete most of a kind until the owner runs sync --allow-deletions.
+    // that would delete most of a kind until the owner runs sync --allow-deletions. A refusal after the first page is
+    // no such account, and its pass would end with half the ids.
     async ids(kind, page, context): Promise<CrmIdPage> {
       const type = OBJECTS[kind]
       try {
@@ -544,7 +545,7 @@ export const hubspotCrmSource = (hub: () => HubSpotTransport, options: HubSpotSo
         const next = nextOf(body)
         return next ? { items, hasMore: true, nextCursor: next } : { items, hasMore: false }
       } catch (error) {
-        if (kind === "lead" && refused(error)) {
+        if (kind === "lead" && page === undefined && refused(error)) {
           context?.gap({ kind: "lead", scope: type.scope, message: leadsRefused })
           return { items: [], hasMore: false }
         }

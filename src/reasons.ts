@@ -17,6 +17,7 @@ const OWN: [reason: string, code: string, message: string][] = [
   ["session.expired", "authentication_error", "HubSpot refused the key: it was revoked, expired or mistyped"],
   ["hubspot.scope-missing", "permission_error", "the HubSpot key lacks a scope this command needs"],
   ["hubspot.access-denied", "permission_error", "the HubSpot key may not read this"],
+  ["hubspot.batch-incomplete", "provider_unavailable", "HubSpot answered only a part of a batch of links"],
   ["hubspot.daily-limit", "rate_limited", "the HubSpot account spent its daily API allowance, shared by all its apps"],
   ["hubspot.rate-limit", "rate_limited", "HubSpot asked to slow down for a few seconds"],
   ["hubspot.too-many-filters", "validation_error", "a HubSpot search takes at most 6 conditions together"],

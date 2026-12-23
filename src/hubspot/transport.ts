@@ -358,7 +358,10 @@ export const hubspotTransport = (options: TransportOptions): HubSpotWriteTranspo
         throw failure
       }
       if (!response.ok) {
-        const answer = await readJsonResponse(response, { maxBytes: LARGEST_ANSWER, signal }).catch(() => undefined)
+        const answer = await readJsonResponse(response, { maxBytes: LARGEST_ANSWER, signal }).catch(() => {
+          // An unreadable refusal still has its status, which failureOf reads.
+          return undefined
+        })
         const failure = failureOf({
           status: response.status,
           writes,
@@ -376,7 +379,9 @@ export const hubspotTransport = (options: TransportOptions): HubSpotWriteTranspo
         })
         // Every process of the profile holds off till midnight: the daily allowance is the whole account's.
         if (failure.details.reason === "hubspot.daily-limit" && typeof failure.details.retry_after_ms === "number")
-          await options.pacer?.holdFor(failure.details.retry_after_ms).catch(() => undefined)
+          await options.pacer?.holdFor(failure.details.retry_after_ms).catch(() => {
+            // A pace file that cannot be written must not hide the daily limit thrown below.
+          })
         throw failure
       }
       if (response.status === 204) {

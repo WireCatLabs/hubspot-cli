@@ -1,3 +1,4 @@
+import { CliError } from "@wirecat/cli-base"
 import { crmValues } from "@wirecat/cli-core"
 import type { Raw } from "./records.js"
 import type { Post } from "./search.js"
@@ -11,33 +12,46 @@ export interface Associated {
   labels: string[]
 }
 
+interface Input {
+  id: string
+  after?: string
+}
+
 /**
- * Each of `ids`' associations of type `to`, by the associations v4 batch read: search answers carry none (search
- * guide). An object with none is left out of the answer. More than one page of associations on one object
- * (`paging.next` inside a result) is not read further.
+ * Each of `ids`' associations of type `to`, by the associations batch read: search answers carry none (search guide).
+ * An object with none is left out of the answer, or comes among its `errors` as OBJECT_NOT_FOUND. Any other error in
+ * it fails the read, so an object HubSpot could not answer for is never saved as one with no links.
  */
 export const associationsOf = async (post: Post, from: string, to: string, ids: readonly string[]) => {
   const found = new Map<string, Associated[]>()
-  if (!ids.length) return found
-  const body = await post(`/crm/associations/2026-03/${from}/${to}/batch/read`, {
-    inputs: ids.map((one) => ({ id: one })),
-  })
-  for (const result of rawsOf(fieldOf(body, "results"))) {
-    const owner = id(fieldOf(result.from, "id"))
-    if (!owner) continue
-    const held = new Map((found.get(owner) ?? []).map((one) => [one.id, one]))
-    for (const one of rawsOf(result.to)) {
-      const linked = id(one.toObjectId)
-      if (!linked) continue
-      const types = rawsOf(one.associationTypes)
-      const kept = held.get(linked) ?? { id: linked, typeIds: [], labels: [] }
-      held.set(linked, {
-        id: linked,
-        typeIds: [...new Set([...kept.typeIds, ...types.flatMap((type) => number(type.typeId) ?? [])])],
-        labels: [...new Set([...kept.labels, ...types.flatMap((type) => text(type.label) ?? [])])],
+  let inputs: Input[] = ids.map((one) => ({ id: one }))
+  while (inputs.length) {
+    const body = await post(`/crm/associations/2026-03/${from}/${to}/batch/read`, { inputs })
+    if (rawsOf(fieldOf(body, "errors")).some((one) => text(one.category) !== "OBJECT_NOT_FOUND"))
+      throw new CliError("provider_unavailable", `HubSpot could not read the ${to} of some ${from}; run it again`, {
+        reason: "hubspot.batch-incomplete",
+        retryable: true,
       })
+    inputs = []
+    for (const result of rawsOf(fieldOf(body, "results"))) {
+      const owner = id(fieldOf(result.from, "id"))
+      if (!owner) continue
+      const held = new Map((found.get(owner) ?? []).map((one) => [one.id, one]))
+      for (const one of rawsOf(result.to)) {
+        const linked = id(one.toObjectId)
+        if (!linked) continue
+        const types = rawsOf(one.associationTypes)
+        const kept = held.get(linked) ?? { id: linked, typeIds: [], labels: [] }
+        held.set(linked, {
+          id: linked,
+          typeIds: [...new Set([...kept.typeIds, ...types.flatMap((type) => number(type.typeId) ?? [])])],
+          labels: [...new Set([...kept.labels, ...types.flatMap((type) => text(type.label) ?? [])])],
+        })
+      }
+      found.set(owner, [...held.values()])
+      const after = text(fieldOf(fieldOf(result.paging, "next"), "after"))
+      if (after) inputs.push({ id: owner, after })
     }
-    found.set(owner, [...held.values()])
   }
   return found
 }

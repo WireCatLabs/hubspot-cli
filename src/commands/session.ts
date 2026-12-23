@@ -89,12 +89,15 @@ const ENTRY: TokenEntry = {
  * first sign-in has no entry yet, and on a computer whose keyring does not answer it must still land in the file.
  */
 const keptAccount = (command: Command, token: string): string | undefined => {
+  const kept = keptSignIn(command)
+  return kept?.token === token ? kept.portalId : undefined
+}
+
+const keptSignIn = (command: Command): SignIn | undefined => {
   const { profile, tokens } = contextOf(command)
   try {
     const saved = tokens.read(profile)
-    if (!saved || saved.source === "environment") return undefined
-    const kept = decodeSignIn(saved.secret)
-    return kept.token === token ? kept.portalId : undefined
+    return saved && saved.source !== "environment" ? decodeSignIn(saved.secret) : undefined
   } catch {
     return undefined
   }
@@ -182,6 +185,7 @@ export const sessionCommand = (): Command => {
     claim: crmAccountClaim(IDENTITY, HUBSPOT_ACCOUNT),
     entry: ENTRY,
   })
+  let before: SignIn | undefined
   const start = session.commands.find((one) => one.name() === "start")
   if (start)
     overrideSharedContract(
@@ -195,9 +199,13 @@ export const sessionCommand = (): Command => {
           ],
         })
           .option("--owner <user>", "your HubSpot owner, whose deals are yours: the error without it lists them")
+          .hook("preAction", (command) => {
+            before = keptSignIn(command)
+          })
           .hook("postAction", async (command) => {
             const kept = storedSignIn(command)
-            if (kept?.ownerId) await adoptOwner(command, kept.portalId)
+            const same = before?.portalId === kept?.portalId && before?.ownerId === kept?.ownerId
+            if (kept?.ownerId && !same) await adoptOwner(command, kept.portalId)
           }),
     )
   session.addCommand(updateCommand())
