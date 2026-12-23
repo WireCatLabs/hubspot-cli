@@ -59,6 +59,24 @@ describe("the shared CRM commands over a HubSpot account", () => {
     expect(titles(listed.json().items)).toEqual(["Example lost", "Example won"])
   })
 
+  it("signing in again as the same owner keeps the users chosen for the copy, and their deals", async () => {
+    const env = freshStore()
+    const keyring = memoryKeyring()
+    const past = Date.now() - 2 * 3_600_000
+    const { hub: account } = seededHubspot({ now: () => past })
+    const run = (args: string[], stdin?: string) =>
+      hubspot(["work", ...args, "--json"], { keyring, account, env, ...(stdin ? { stdin } : {}) })
+    const copied = async () => titles((await run(["deals", "list", "--offline"])).json().items)
+    await run(["session", "start", "--owner", "501"], FAKE_TOKEN)
+    await run(["config", "set", `crm.hubspot:${FAKE_ACCOUNT}.unassigned`, "501,502"])
+    expect((await run(["sync"])).code).toBe(0)
+    const before = await copied()
+    expect(before).toContain("Example won")
+    expect((await run(["session", "start", "--owner", "501"], FAKE_TOKEN)).code).toBe(0)
+    expect((await run(["sync"])).code).toBe(0)
+    expect(await copied()).toEqual(before)
+  })
+
   it("refuses to copy the whole account, as b24 and amo do", async () => {
     const env = freshStore()
     const { hub: account } = seededHubspot()
