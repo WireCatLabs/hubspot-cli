@@ -130,6 +130,9 @@ hubspot work activities create task --subject deal:12 --subject person:crm:4021 
 hubspot work activities close tasks:5501
 ```
 
+A sync does not see that an activity or a task was deleted in HubSpot: it stays in the copy, and an open task stays
+open there.
+
 `changes list` shows what the syncs saw change: deals made, moved, won and lost, and contacts added. This schedule
 makes a morning digest of the last day:
 

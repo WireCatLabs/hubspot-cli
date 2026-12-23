@@ -84,6 +84,8 @@ export interface FakeHubspotOptions {
   refuse?: FakeType[]
   /** A row changed less than this ago is not in search yet ("a few moments", search guide). Off by default. */
   searchLagMs?: number
+  /** Associations one object gets per page of a batch read; the rest by `after`. All at once by default. */
+  associationsPage?: number
 }
 
 const iso = (ms: number) => new Date(ms).toISOString()
@@ -153,6 +155,7 @@ const asText = (value: unknown) => (Array.isArray(value) ? value.join(",") : typ
 export const fakeHubspot = (options: FakeHubspotOptions = {}) => {
   const now = options.now ?? Date.now
   let lagMs = options.searchLagMs ?? 0
+  const { associationsPage } = options
   const refuse = new Set<FakeType>(options.refuse ?? [])
   const rows = new Map<FakeType, Map<string, FakeRow>>(Object.keys(PATHS).map((type) => [type as FakeType, new Map()]))
   const links = new Map<string, Set<string>>()
@@ -340,7 +343,7 @@ export const fakeHubspot = (options: FakeHubspotOptions = {}) => {
     const from = call.path.fromObjectType as FakeType
     const to = call.path.toObjectType as FakeType
     if (!(from in PATHS) || !(to in PATHS)) return error(400, "VALIDATION_ERROR")
-    const inputs = (call.body as { inputs: { id: string }[] }).inputs
+    const inputs = (call.body as { inputs: { id: string; after?: string }[] }).inputs
     if (inputs.length > 1000) return error(400, "VALIDATION_ERROR")
     const at = iso(now())
     return {
@@ -348,8 +351,10 @@ export const fakeHubspot = (options: FakeHubspotOptions = {}) => {
         status: "COMPLETE",
         startedAt: at,
         completedAt: at,
-        results: inputs.flatMap(({ id }) => {
-          const ids = linked(from, id, to)
+        results: inputs.flatMap(({ id, after = "0" }) => {
+          const all = linked(from, id, to)
+          const end = Number(after) + (associationsPage ?? all.length)
+          const ids = all.slice(Number(after), end)
           return ids.length
             ? [
                 {
@@ -362,6 +367,7 @@ export const fakeHubspot = (options: FakeHubspotOptions = {}) => {
                         : { category: "HUBSPOT_DEFINED", typeId },
                     ),
                   })),
+                  ...(end < all.length ? { paging: { next: { after: String(end) } } } : {}),
                 },
               ]
             : []
