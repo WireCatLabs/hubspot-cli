@@ -164,7 +164,9 @@ const siteOf = (properties: Raw): string | null => {
       const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
       if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password)
         return `${url.protocol}//${url.host}`
-    } catch {}
+    } catch {
+      // Not an address: the next property may hold one.
+    }
   }
   return null
 }

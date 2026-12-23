@@ -26,12 +26,18 @@ const stopAtDailyLimit =
     const body: unknown = await response
       .clone()
       .json()
-      .catch(() => undefined)
+      .catch(() => {
+        // Not JSON: no policy to read, so the answer goes on as an ordinary 429.
+        return undefined
+      })
     if (!isRecord(body) || body.policyName !== "DAILY") return response
     await response.body?.cancel().catch(() => {})
     const failure = failureOf({ status: 429, writes: false, body, now: sent.now(), timeZone: sent.timeZone })
     const wait = failure.details.retry_after_ms
-    if (typeof wait === "number") await pacer.holdFor(wait).catch(() => undefined)
+    if (typeof wait === "number")
+      await pacer.holdFor(wait).catch(() => {
+        // A pace file that cannot be written must not hide the daily limit thrown below.
+      })
     throw new CliError(failure.code, failure.message, { ...failure.details, retryable: false })
   }
 

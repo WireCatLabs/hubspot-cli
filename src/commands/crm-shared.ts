@@ -28,11 +28,15 @@ import { HUBSPOT_ACCOUNT } from "./account.js"
 /** The account the store saved for this profile after a checked run, read without writing; none when it has none. */
 const savedAccount = async (env: NodeJS.ProcessEnv, profile: string): Promise<string | undefined> => {
   const { openHubspotStore } = await import("../store.js")
-  const store = await openHubspotStore(env, { readOnly: true }).catch(() => undefined)
+  const store = await openHubspotStore(env, { readOnly: true }).catch(() => {
+    // No store yet, or one that does not open: the caller then says the account was not checked.
+    return undefined
+  })
   if (!store) return undefined
   try {
     return (await store.accounts.profiles())[IDENTITY.command]?.[profile]?.account
   } catch {
+    // An unreadable store has no saved account; the caller then says the account was not checked.
     return undefined
   } finally {
     await store.close()
